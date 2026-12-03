@@ -124,6 +124,46 @@ so changing them means editing more than one file. The map:
 The Nord palette is likewise repeated across `fish_prompt`, the FZF options,
 `lazygit.yml`, ghostty, and nvim — different formats with no shared source.
 
+## Dated checkpoints
+
+Most maintenance here is triggered by a change — a new machine, a rotated key, a
+drifted package. This one is triggered by a date, so it needs writing down.
+
+**2028-05-20 — the GPG subkeys expire.** Signing, encryption, and authentication
+all expire together (the primary has no expiry). Renewing them needs the offline
+master mounted, which makes it the natural moment to also reassess post-quantum
+subkeys.
+
+### Post-quantum subkeys are deferred on purpose
+
+GnuPG can already add an ML-KEM encryption subkey — `gpg --quick-add-key
+<fingerprint> kyber1024 encr`, which produces a `ky1024_bp384` composite — and
+the format is standardized: RFC 9980, *Post-Quantum Cryptography in OpenPGP*,
+Proposed Standard, June 2026. It is deliberately not added here:
+
+- **There is nothing to protect.** The threat a PQ encryption subkey answers is
+  harvest-now-decrypt-later against encrypted mail. No PGP mail is sent or
+  received on this setup, so there is no traffic to harvest and nothing the
+  subkey would protect retroactively.
+- **It costs a master-key window.** Adding any subkey means `gpg-master-import`,
+  the only routine operation that puts the primary key on a networked machine.
+  That exposure is precisely what the offline-master design exists to avoid, and
+  spending one of those windows on a subkey that encrypts nothing is a net loss.
+- **It can break the one case that matters.** A stranger sending an unsolicited
+  encrypted message is the realistic scenario here, and their client may not
+  parse an ML-KEM subkey. The cv25519 subkey is what keeps that case working.
+- **It does not touch signing.** This key's daily job is signing commits, and
+  that stays EdDSA. RFC 9980 defines ML-DSA and SLH-DSA signatures as well as
+  ML-KEM, but GnuPG implements only the KEM half — `gpg --version` lists Kyber
+  under `Pubkey:` and no post-quantum signature algorithm.
+
+Revisit at the 2028 expiry, when the master is mounted anyway and client support
+has had longer to land. Move earlier only if someone actually starts sending
+encrypted mail. Whenever it does happen, the new subkey's fingerprint has to go
+into `gpg-master-done.fish`, and `$usb/key.asc` has to be re-exported *before*
+`gpg-master-done` runs — the wipe-and-reimport discards anything the USB copy
+does not carry.
+
 ## Makefile targets
 
 Run `make <target>`. Plain `make` prints this list rather than doing anything,
