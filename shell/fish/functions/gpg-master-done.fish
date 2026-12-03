@@ -8,13 +8,37 @@ function gpg-master-done --description 'Remove GPG master key and reimport machi
     set usb /Volumes/Files
     set machine (scutil --get LocalHostName)
 
+    # One subkey per capability, so both machines reimport the same three.
+    # Identified by full fingerprint: `--export-secret-subkeys` selects the
+    # secret material to write out, and a short 8-hex id is only 32 bits and
+    # deliberately collidable, so the extra width is worth it here. The
+    # trailing `!` pins each to that exact subkey rather than letting gpg
+    # resolve it to the primary. The switch stays because subkeys_file is
+    # per-machine, and because `case '*'` forces a new machine to be added
+    # deliberately.
+    #
+    # These belong to the May 2026 key, and three things were wrong before:
+    # both lists named 533BAA7D, a subkey of the key before it that is no
+    # longer in the keyring; Ahsoka's used 4BD1A809, which is the auth
+    # subkey's FINGERPRINT PREFIX and not an identifier gpg accepts (its
+    # short id is 21D836DE); and Ahsoka's omitted the signing subkey
+    # entirely. The first two made __gpg-master-done-run exit at
+    # `--export-secret-subkeys` — before the delete, so no key material was
+    # ever at risk, but after the master had been imported, which left it
+    # sitting on disk: the one outcome this function exists to prevent.
+    # Re-check against `gpg --list-keys --with-subkey-fingerprint` after any
+    # rotation; docs/maintenance.md tracks the other places the key appears.
+    set -l sign_subkey   736E4EB1083C5117184BB31EF8AF07A555B2115A!
+    set -l encr_subkey   BB03A1B6D4CD1ACEB78AFD8E939C807B2F17E066!
+    set -l auth_subkey   4BD1A80979C3EC04F2272B0D44ACC77D21D836DE!
+
     switch $machine
         case Leia
             set subkeys_file $usb/subkeys-leia.gpg
-            set subkey_ids 55B2115A! 2F17E066! 533BAA7D!
+            set subkey_ids $sign_subkey $encr_subkey $auth_subkey
         case Ahsoka
             set subkeys_file $usb/subkeys-ahsoka.gpg
-            set subkey_ids 4BD1A809! 2F17E066! 533BAA7D!
+            set subkey_ids $sign_subkey $encr_subkey $auth_subkey
         case '*'
             echo "gpg-master-done: unknown machine '$machine' — add it to gpg-master-done" >&2
             return 1
