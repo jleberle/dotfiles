@@ -10,10 +10,15 @@ Configs symlinked by `make security`:
 
 - **SSH** (`security/ssh-config`): modern crypto only — hybrid post-quantum key
   exchange first (ML-KEM / sntrup761 + x25519), AEAD-only ciphers (AES-256-GCM
-  preferred, ChaCha20-Poly1305 fallback), ETM MACs, `IdentitiesOnly`, agent +
-  Keychain integration, strict host-key checking, connection multiplexing for
+  preferred, ChaCha20-Poly1305 fallback), ETM MACs, `IdentitiesOnly`, the Secretive
+  agent, strict host-key checking, connection multiplexing for
   Codeberg (`ControlPath ~/.ssh/control/%C`, persisted 10m), no agent/X11
   forwarding, `github-443` fallback for networks that block port 22.
+  The config must parse under both Apple's `/usr/bin/ssh` and Homebrew's
+  `openssh`, which comes first on PATH. Apple-only options such as `UseKeychain`
+  make upstream OpenSSH reject the *whole file*, breaking every `git push`. It
+  was removed for that reason, and it did nothing here anyway, since Secretive
+  keys have no passphrase to cache.
   A key-algorithm floor (`PubkeyAcceptedAlgorithms`/`HostKeyAlgorithms` +
   `RequiredRSASize 3072`) refuses `ssh-rsa`/SHA-1, DSA, and short RSA keys.
   ECDSA P-256 is permitted (alongside Ed25519/RSA-SHA2) because Secure-Enclave
@@ -107,6 +112,47 @@ existence) so `ssh`, `git`, **and** `ssh-keygen` all use the enclave keys —
 the last matters for `ssh-keygen -Y sign` (Codeberg/Forgejo key verification),
 which ignores `ssh_config`'s `IdentityAgent`. Per-machine setup steps live in
 `security/ssh-config`.
+
+**P-256 is now the weak point of this setup.** The NSA advisory of 2026-12-01
+flags every elliptic curve below P-384, and Filippo Valsorda's reading
+(<https://words.filippo.io/nsa-advisory/>) is that 256-bit curves have likely
+been weakened by a classical attack. Chrome stopping trust in P-256 CA keys on
+2027-03-15 suggests Google takes that reading seriously. These keys are push
+access to GitHub and Codeberg, and their public halves are published
+(`github.com/<user>.keys`), so they are more exposed than the GPG key. Session
+*confidentiality* is unaffected — key exchange is already hybrid ML-KEM, and
+the ML-KEM half holds even if x25519 does not.
+
+The client is no longer what blocks a replacement. Filippo's suggested
+`ssh-mldsa44-ed25519` keys need OpenSSH 10.6. Homebrew's `openssh` (10.6p2 as
+of 2026-12-09) shadows Apple's `/usr/bin/ssh` on PATH, and
+`ssh -Q key` lists the type. Apple's own binary lags well behind, so anything
+that execs `/usr/bin/ssh` directly instead of `ssh` from PATH will not
+have it. Two things block a switch:
+
+- **Custody.** These are software keys, so switching trades the Secure
+  Enclave's non-exportable, Touch-ID-gated custody for post-quantum signatures.
+  Against an attack that is so far unconfirmed, that is not obviously a win.
+- **Provider support — neither accepts it yet** (checked 2026-12-09).
+  **GitHub** rejects the type for both authentication and commit signing. Its
+  SSH-service owner says it is tracked internally and "something we definitely
+  want to ship", but gives no date
+  ([community discussion #214623](https://github.com/orgs/community/discussions/214623));
+  rollout will be on the GitHub Changelog. They are also tracking
+  `ssh-mldsa87-p384`, expected in OpenSSH 10.7, and may ship the two at different
+  times. **Codeberg** runs Forgejo, which merged support on 2026-12-06
+  ([forgejo#15521](https://codeberg.org/forgejo/forgejo/pulls/15521), flagged
+  for backport to v17). It is not in a release yet, so Codeberg will accept the
+  key only after it deploys one that includes it. The PR is a key-parsing change.
+  Whether it covers SSH *signature verification* as well as authentication is
+  unconfirmed.
+
+Revisit when both providers accept the type, or sooner if Secretive (or the
+enclave) gains a non-P-256 option. Move immediately, even at the cost of
+enclave custody, if a practical P-256 key-recovery attack is published. Adding
+the new key type to `PubkeyAcceptedAlgorithms` is part of that switch. The
+floor above does not list it yet. The GPG side of the same question, which needs a new primary key, is
+in [Maintenance → Signing is the exposed half now](maintenance.md#signing-is-the-exposed-half-now-and-a-fix-means-a-new-primary).
 
 ## Optional system hardening (separate targets)
 

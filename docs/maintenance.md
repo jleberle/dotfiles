@@ -153,9 +153,10 @@ Proposed Standard, June 2026. It is deliberately not added here:
   encrypted message is the realistic scenario here, and their client may not
   parse an ML-KEM subkey. The cv25519 subkey is what keeps that case working.
 - **It does not touch signing.** This key's daily job is signing commits, and
-  that stays EdDSA. RFC 9980 defines ML-DSA and SLH-DSA signatures as well as
-  ML-KEM, but GnuPG implements only the KEM half — `gpg --version` lists Kyber
-  under `Pubkey:` and no post-quantum signature algorithm.
+  an encryption subkey does nothing for that. RFC 9980 defines ML-DSA and
+  SLH-DSA signatures as well as ML-KEM, but GnuPG implements only the KEM half —
+  `gpg --version` lists Kyber under `Pubkey:` and no post-quantum signature
+  algorithm.
 
 Revisit at the 2028 expiry, when the master is mounted anyway and client support
 has had longer to land. Move earlier only if someone actually starts sending
@@ -163,6 +164,46 @@ encrypted mail. Whenever it does happen, the new subkey's fingerprint has to go
 into `gpg-master-done.fish`, and `$usb/key.asc` has to be re-exported *before*
 `gpg-master-done` runs — the wipe-and-reimport discards anything the USB copy
 does not carry.
+
+### Signing is the exposed half now, and a fix means a new primary
+
+Everything above assumes the threat is a future quantum computer, which makes
+encryption the urgent half and signing the patient one. The NSA advisory of
+2026-12-01 (*Immediate Actions to Push Toward PQC*) unsettled that assumption.
+Its inventory list flags EdDSA and every elliptic curve below P-384, and Filippo
+Valsorda's reading (<https://words.filippo.io/nsa-advisory/>, 2026-12-02) is
+that 256-bit curves — Ed25519, X25519, and P-256 alike — have likely been
+weakened by a **classical** attack. That is inference, not something the
+advisory states, and the accompanying joint statement says the advances "do not
+present an immediate and widespread threat." But if it holds, the order flips:
+
+- **Encryption is still a non-issue.** No PGP mail means nothing to harvest,
+  so the deferral above stands.
+- **Signing becomes the live risk.** Recovering an Ed25519 private key from the
+  published public key would let someone forge verified commits *now*, not
+  after a quantum computer exists.
+- **Subkey rotation cannot fix it.** The primary is `ed25519 [C]`, and it
+  certifies the subkeys. If Ed25519 falls, an attacker certifies a subkey of
+  their own under it. The fix is a new primary — new fingerprint, new
+  `signingkey` in `git/gitconfig`, re-registration on GitHub and Codeberg, a
+  new WKD entry — not a 2028 renewal.
+
+Deliberately not done yet. The only algorithms GnuPG can move to today are
+RSA-3072/4096 and P-384, which the advisory and Filippo both treat as a stopgap,
+so migrating now means doing the whole new-primary migration twice — once to
+RSA, again to ML-DSA when GnuPG implements it. Switching git to SSH signing with
+an `ssh-mldsa44-ed25519` key is not a way around this yet: as of 2026-12-09
+GitHub accepts that type for neither authentication nor signing (see
+[Security → SSH key custody](security.md#ssh-key-custody-secretive)). And a personal commit-signing key
+is far down the list of targets for an attack that is almost certainly
+expensive.
+
+**Tripwire:** if the attack is published, or anyone demonstrates practical
+Ed25519 key recovery or forgery, stop waiting. Generate an RSA-4096 primary with
+an RSA signing subkey immediately rather than holding out for ML-DSA, and stop
+treating the 2028 expiry as the deadline. Likewise, if GnuPG ships ML-DSA
+signatures before 2028, that is the moment to migrate once, properly. The SSH
+side of the same question is in [Security → SSH key custody](security.md#ssh-key-custody-secretive).
 
 ## Makefile targets
 
