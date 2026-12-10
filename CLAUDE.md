@@ -135,13 +135,17 @@ so the source commit is always newer even right after a clean publish. The
 reasoning is recorded at `PIPELINES` in the script; read it before swapping in
 something faster.
 
-## Lint is granular, and `make check` is the gate
+## Lint checks the repo, `make check` checks the machine
 
 `make lint` fans out to `lint-shellcheck`, `lint-fish`, `lint-python`,
-`lint-luacheck`, `lint-secrets`, `lint-plists`. There are also drift checks
-that compare this repo against machine state: `nvim-drift`, `brew-drift`,
-`mail-drift`, `agent-drift`. Drift is expected and informational — it is not a
-failure the way lint is.
+`lint-luacheck`, `lint-secrets`; `lint-plists` is separate because it needs
+macOS. `make check` runs no lint: it is `doctor` + `macos-check` + `brew-check`
+plus the drift checks that compare this repo against machine state
+(`nvim-drift`, `mail-drift`, `agent-drift`; `brew-drift` is run by hand). Drift
+is expected and informational — it is not a failure the way lint is.
+
+`make help` is the target reference (rendered from the `## group |` tags);
+docs point at it rather than re-listing targets, because the copies drifted.
 
 `agent-drift` is the exception: a drifted LaunchAgent is not a difference of
 opinion, it is the machine running code this repo no longer contains. Installing

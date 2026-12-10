@@ -72,52 +72,22 @@ automatic security updates) and **`make touchid`** (Touch ID for `sudo`).
 
 ## Day one
 
-Everything below works from any directory.
+Everything below works from any directory. Nothing is listed twice: each of
+these prints the current list itself.
 
-**Finding your way around**
+| Command          | Shows                                                                          |
+|------------------|--------------------------------------------------------------------------------|
+| `make help`      | Every `make` target, grouped (`dots <target>` runs one from anywhere)          |
+| `make check`     | Every read-only health check; each problem line ends with the command that fixes it |
+| `make lint`      | Repo static checks — run after editing anything here                           |
+| `site`           | Every website command                                                          |
+| `<command> --help` | Usage for any fish function (`citecheck`, `readnote`, `mdexport`, …)         |
+| `,` in Neovim    | Leader-key menu; `,?` lists every mapping                                       |
+| `<Tab>`          | Completions for `dots`, `site`, `arch`, `docx2md`, `mdexport`, `mdlinks`       |
 
-| Command          | Purpose                                                                    |
-|------------------|-----------------------------------------------------------------------------|
-| `make help`      | Every `make` target, grouped, with one line each                            |
-| `site`           | Every website command (run with no arguments)                               |
-| `,` in Neovim    | Hold the leader key for a menu of what it can do; `,?` lists everything     |
-| `<Tab>`          | Completions for `dots`, `site`, `arch`, `docx2md`, `mdexport` |
-
-Any command also takes `--help`.
-
-**Health and upkeep**
-
-| Command          | Purpose                                                                    |
-|------------------|-----------------------------------------------------------------------------|
-| `make check`     | All read-only health checks (`doctor` + `macos-check` + `brew-check`)      |
-| `make lint`      | Repo static checks (shellcheck, fish syntax, Python, Lua, secrets)         |
-| `make update`    | Update the non-brew toolchain (Neovim plugins, Vale styles)                |
-| `brewup`         | Update Homebrew now (it also updates itself weekly)                        |
-| `dots <target>`  | Run any dotfiles `make` target from anywhere (`dots check`, `dots doctor`) |
-
-When something feels wrong, `make check` names the problem and the fix.
-
-**Writing and research**
-
-| Command                    | Purpose                                                       |
-|----------------------------|---------------------------------------------------------------|
-| `newdoc <file> [title]`    | New Markdown doc with Pandoc metadata, opened in Neovim       |
-| `newmeta`                  | Write a `metadata.yaml` for a folder of documents             |
-| `cite`                     | Fuzzy-pick a citation; copies `@citekey`                      |
-| `citecheck <md…>`          | Check a draft's citekeys against the Zotero library           |
-| `readnote <key>`           | Scaffold a vault reading note from a Zotero citekey           |
-| `zotcheck [--list]`        | Reconcile reading/research notes against Zotero               |
-| `mdexport <fmt> <md…>`     | Pandoc export (crossref + citeproc) from the shell            |
-
-**Website (jaredeberle.org)**
-
-| Command                     | Purpose                                                     |
-|-----------------------------|--------------------------------------------------------------|
-| `site new <type> [title]`   | Create a draft post                                          |
-| `site serve`                | Local Hugo server with drafts                                |
-| `site preflight`            | Build + CSP + reference gate                                 |
-| `site ship [message]`       | Preflight, commit, push (deploys)                            |
-| `site finishsource [slug]`  | Mark a reading-ledger source finished (syncs the vault note) |
+The writing and research functions are catalogued in
+[docs/writing.md](docs/writing.md#writing-functions-and-aliases-fish), the
+general shell ones in [docs/shell.md](docs/shell.md#functions-shellfishfunctions).
 
 ---
 
@@ -131,7 +101,7 @@ When something feels wrong, `make check` names the problem and the fix.
 | [docs/mail.md](docs/mail.md)             | NeoMutt + Proton Bridge setup, keybindings, background sync        |
 | [docs/automation.md](docs/automation.md) | `bin/` scripts, launchd agents, macOS Services                     |
 | [docs/security.md](docs/security.md)     | SSH, GPG, Firefox/Betterfox, Secretive, system hardening           |
-| [docs/maintenance.md](docs/maintenance.md) | Every check and `make` target, the repo layout, where values live |
+| [docs/maintenance.md](docs/maintenance.md) | The health checks, the repo layout, where values live, dated checkpoints |
 
 [CHANGELOG.md](CHANGELOG.md) has what changed and when.
 

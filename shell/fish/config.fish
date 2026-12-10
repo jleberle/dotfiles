@@ -1,20 +1,15 @@
 # ==============================================================================
-# config.fish  (mirrors the interactive half of zsh/zshrc)
+# config.fish
 #
-# Sourcing order in fish:
-#   1. conf.d/*.fish   -> env.fish, options.fish, aliases.fish  (always)
-#   2. config.fish     -> this file                              (always)
+# Sourcing order: conf.d/*.fish first (env, paths, aliases), then this file.
 # Interactive-only setup is guarded so non-interactive shells stay fast.
-#
-# Native to fish, so deliberately NOT configured here:
-#   * autosuggestions      (replaces zsh-autosuggestions)
-#   * syntax highlighting   (replaces zsh-syntax-highlighting)
-#   * completions           (replaces compinit + zstyle; no setup needed)
-#   * up-arrow prefix history search (the zsh up-line-or-beginning-search bind)
+# History, autosuggestions, highlighting and completions are fish defaults.
 # ==============================================================================
 
+set -g fish_greeting
+
 if status is-interactive
-    # XDG-style cache location (mirrors ZSH_CACHE_DIR). Used to cache the
+    # XDG-style cache location. Used to cache the
     # `init` output of fzf/zoxide, rebuilt only when the tool updates.
     set -l cache $HOME/.cache/fish
     test -d $cache; or mkdir -p $cache

@@ -77,8 +77,8 @@ if they don't already exist.
    make mailsync
    ```
 
-After this, use `mailsync` in the terminal to sync on demand, or let launchd
-handle it automatically. Logs go to `~/.local/mail_sync_logs.txt`.
+After this, `mailsync` in the terminal triggers the launchd job immediately
+(same script, same log and notifications); otherwise it runs every 5 minutes. Logs go to `~/.local/mail_sync_logs.txt`.
 
 **When sync breaks, you get told.** `mbsync` failing looks exactly like no new
 mail — there is no symptom in NeoMutt — so `mailsync.sh` checks each step's exit

@@ -35,11 +35,8 @@ function site --description 'Run website (jaredeberle.org) tasks from anywhere'
 
     if test -z "$runner"
         echo "site: '$cmd' is not a command." >&2
-        # Suggest before dumping the whole list: a typo is far more common than
-        # a genuine "what commands exist" question at this point.
-        # Substring alone misses the most common typo there is — a transposed
-        # pair, `prefligt` — so also accept a shared three-character opening,
-        # which survives any mangling after the third letter.
+        # Suggest before dumping the whole list. Substring catches `pub`;
+        # a shared three-letter opening catches a transposed pair (`prefligt`).
         set -l stem (string lower -- (string sub -l 3 -- $cmd))
         set -l near
         for row in (__site_registry)
@@ -49,21 +46,6 @@ function site --description 'Run website (jaredeberle.org) tasks from anywhere'
                     set -a near $name
                 else if test (string length -- $stem) -eq 3; and string match -qi -- "$stem*" $name
                     set -a near $name
-                end
-            end
-        end
-        # Last resort, only when nothing better matched: same first letter and
-        # roughly the same length. Loose enough to catch `shp` and `imgaes`,
-        # and a slightly wrong guess costs nothing next to no guess at all.
-        if test (count $near) -eq 0
-            set -l len (string length -- $cmd)
-            for row in (__site_registry)
-                set -l field (string split \t -- $row)
-                for name in (string split '|' -- $field[1])
-                    string match -qi -- (string sub -l 1 -- $cmd)"*" $name; or continue
-                    if test (math abs\((string length -- $name) - $len\)) -le 2
-                        set -a near $name
-                    end
                 end
             end
         end

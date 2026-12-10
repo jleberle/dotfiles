@@ -13,8 +13,8 @@ brew "bash-language-server" # bashls
 brew "black"              # python formatter (conform)
 brew "harper"             # grammar LSP for markdown (harper_ls; vale covers style, vim spell covers spelling)
 brew "lua-language-server" # lua_ls
-brew "luacheck"           # Lua linter (CI lint workflow)
-brew "shellcheck"         # shell-script linter (CI lint workflow; bin/ scripts)
+brew "luacheck"           # Lua linter (make lint-luacheck)
+brew "shellcheck"         # shell-script linter (make lint-shellcheck)
 brew "marksman"           # markdown LSP (cross-document links/headings navigation)
 brew "prettier"           # markdown formatter (conform)
 brew "pyright"             # python LSP
@@ -29,7 +29,7 @@ brew "coreutils" # GNU core utilities (provides dircolors for LS_COLORS)
 brew "curl" # data transfer / HTTP client
 brew "eza" # modern ls replacement (aliased to ls/ll/la/lt)
 brew "fd" # fast find replacement (used by fzf and findd/findf)
-brew "fish"   # primary shell (config in fish/)
+brew "fish"   # primary shell (config in shell/fish/)
 brew "fzf" # fuzzy finder (Ctrl-R/Ctrl-T/Alt-C keybindings)
 brew "gh" # GitHub CLI (used by the depmerge function)
 brew "ghostscript" # PostScript/PDF engine (CV, syllabi PDF builds; website image processing)
@@ -46,7 +46,7 @@ brew "lychee" # fast link checker (markdown/prose)
 brew "neomutt" # terminal email client (config in writing/neomutt/)
 brew "notmuch" # mail indexer for fast search (used by NeoMutt virtual mailboxes)
 brew "pam-reattach" # lets pam_tid.so (Touch ID for sudo) work inside tmux; see `make touchid`
-brew "neovim" # text editor (config in nvim/)
+brew "neovim" # text editor (config in writing/nvim/)
 brew "openssh" # shadows Apple's /usr/bin/ssh, which lags upstream; needed for ssh-mldsa44-ed25519 keys (docs/security.md, SSH key custody)
 brew "ocrmypdf" # OCR layer for scanned archival PDFs before Zotero/Obsidian full-text indexing (Archives workflow Step 1)
 brew "pandoc" # document converter (prose/Pandoc export workflow)
@@ -54,9 +54,9 @@ brew "pandoc-crossref" # Pandoc filter for figure/table/equation cross-reference
 brew "pinentry" # GPG passphrase prompt on macOS
 brew "poppler" # PDF text/image extraction (pdftotext, pdfinfo, pdftoppm for the Zotero OCR plugin; complements qpdf)
 brew "qpdf" # PDF transformation (CV, syllabi PDF builds; pdfpages/pdfmerge functions)
-brew "restic" # encrypted, deduplicated, snapshotted backups (archival scans → external HD; used by archbackup)
+brew "restic" # encrypted, deduplicated, snapshotted backups (archival scans → external HD; used by `arch backup`)
 brew "ripgrep" # fast recursive search (used by Telescope in nvim)
-brew "ripgrep-all" # ripgrep wrapper that searches inside PDFs/etc. via poppler (rga; used by the archgrep function for OCR'd archival scans)
+brew "ripgrep-all" # ripgrep wrapper that searches inside PDFs/etc. via poppler (rga; used by `arch grep` for OCR'd archival scans)
 brew "tectonic" # LaTeX engine for all PDF builds (pandoc defaults.yaml, CV, syllabi); auto-fetches packages
 brew "tesseract" # OCR engine (Zotero OCR plugin + Zotero connector image OCR; backs ocrmypdf)
 brew "tmux" # terminal multiplexer (config shell/tmux.conf)
@@ -71,7 +71,7 @@ cask "bitwarden" # Password Manager
 cask "calibre" # e-book library management
 cask "downie" # Video Downloader
 cask "firefox" # Browser
-cask "ghostty" # terminal emulator (config in ghostty/)
+cask "ghostty" # terminal emulator (config in shell/ghostty/)
 cask "hazel" # automated file organization rules
 cask "hyperkey" # remap Caps Lock to Hyper key (⌃⌥⌘⇧)
 cask "iina" # media player

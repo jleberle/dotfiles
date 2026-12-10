@@ -2,30 +2,12 @@
 # mailsync — sync mail from Proton Bridge and update notmuch index
 # Invoked by launchd (org.jaredeberle.mailsync); logs to ~/.local/mail_sync_logs.txt
 #
-# Failures are tracked, not just logged. This script used to run mbsync and
-# notmuch inside a redirect block and keep no status at all, so a failure wrote
-# its message into a log nobody reads and nothing else happened. That is the
-# worst possible shape for mail specifically: NeoMutt showing no new messages
-# looks exactly like no messages having arrived, so there is no symptom to
-# notice. This machine's log had seven such failures — a wrong Maildir path
-# (mail was not syncing AT ALL), DNS timeouts, and an auth failure.
-#
-# Because this runs every five minutes, the notification fires on the
-# TRANSITION into failure, not on every failing run — a state file under
-# ~/.local remembers which side of the line the last run was on. Same for the
-# recovery notice. That keeps silence meaningful without making it noise.
-#
-# The log applies the same transition rule to ROUTINE runs. Logging all four
-# lines of a nothing-happened run, 288 times a day, filled the 1 MB cap with
-# 7,319 copies of "No new mail." in three months — so the cap was discarding
-# exactly the failure history this script exists to preserve. Quiet runs are
-# now counted, not written, and the streak is flushed as ONE summary line when
-# something finally happens (or after 24h, so an idle week still leaves a
-# heartbeat and no unexplained gap).
-#
-# Counted, not rewritten: collapsing the streak by editing a summary line in
-# place would mean rewriting a file of up to 1 MB every five minutes — 288
-# rewrites a day to avoid appending 43 KB. This stays append-only.
+# Failures notify, on the TRANSITION into failure and again on recovery (state
+# files under ~/.local), because NeoMutt showing no new mail looks exactly like
+# none arriving — a log nobody reads once hid a month of a wrong Maildir path.
+# Routine quiet runs are counted, not written, and flushed as one summary line
+# when something happens (or after 24h), so the 1 MB cap keeps failure history
+# instead of thousands of "No new mail." lines. Append-only throughout.
 
 HOMEBREW_PREFIX="/opt/homebrew"
 LOG="$HOME/.local/mail_sync_logs.txt"

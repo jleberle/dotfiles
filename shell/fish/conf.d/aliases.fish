@@ -1,5 +1,5 @@
 # ------------------------------------------------------------------------------
-# Aliases  (mirrors zsh/aliases.zsh)
+# Aliases
 #
 # In fish, `alias` defines a thin wrapper function (any extra arguments are
 # appended). For abbreviations that expand inline as you type, use `abbr`.
@@ -45,7 +45,7 @@ alias drafts 'fd -e md --changed-within 7d -X eza -lh --sort=modified'  # md fil
 
 # Housekeeping
 alias cleands 'find . -type f -name "*.DS_Store" -delete'
-alias brewup 'brew update && brew upgrade && brew upgrade --cask && brew cleanup'
+alias brewup 'brew update && brew upgrade && brew cleanup'
 
 # macOS-only aliases
 if test (uname) = Darwin

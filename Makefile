@@ -1,16 +1,10 @@
 DOTFILES := $(HOME)/git/dotfiles
 
-# Every symlink this Makefile creates points into $(DOTFILES), hardcoded above —
-# and so do git/gitconfig (hooksPath), paths.env, the launchd plists, and
-# writing/pandoc/metadata.yaml.tmpl. Clone the repo anywhere else and `make install`
-# happily builds a working-looking set of links to a directory that isn't there;
-# the breakage shows up later, somewhere else, as missing config.
-#
-# This is a prerequisite rather than a top-of-file $(error) because a parse-time
-# error fires on EVERY target, including the read-only lint ones. CI checks out
-# to its own runner path and runs `make lint-shellcheck` there, so the parse-time
-# form failed the whole build on a rule that has nothing to do with linting.
-# Guard the targets that write to the machine; leave reading alone.
+# Every symlink, plus git/gitconfig, paths.env, the launchd plists and the
+# pandoc template, is rooted at $(DOTFILES). A clone elsewhere would install
+# links to nothing, so targets that WRITE depend on require-location. It is a
+# prerequisite, not a parse-time $(error), so read-only lint still runs in CI's
+# checkout path.
 require-location :
 	@[ "$$(cd "$(CURDIR)" && pwd -P)" = "$$(cd "$(DOTFILES)" 2>/dev/null && pwd -P)" ] || { \
 	    echo "This repo must live at $(DOTFILES), but make is running in $(CURDIR)." >&2; \
@@ -33,9 +27,7 @@ SERVICES_DIR := $(HOME)/Library/Services
 # unverified backup cannot quietly become a year old. See the doctor rule.
 RESTIC_VERIFY_MAX_AGE_DAYS := 35
 
-# Globbed, not listed. These were hand-maintained, which meant adding a script
-# left it silently unlinted forever and CI still went green — the one failure a
-# linter must not have. FISH_FILES and LUACHECK_DIR below already globbed.
+# Globbed, not listed, so a new script can't silently go unlinted.
 SHELLCHECK_FILES := $(wildcard bin/*.sh) $(wildcard keynote/*.sh) $(wildcard git/hooks/*) $(wildcard tests/*.sh)
 # Cannot glob cleanly: `waybackup` and `ipic` are extensionless Python, so they
 # are named. Everything with a .py extension is picked up automatically.
@@ -111,30 +103,15 @@ neomutt|writing/neomutt/mailcap|$(HOME)/.config/neomutt/mailcap
 endef
 SYMLINK_ROWS := $(strip $(SYMLINKS))
 
-# Source Serif 4 static instances are COPIED into ~/Library/Fonts, not
-# symlinked like everything above. macOS's font service (fontd) silently
-# does not register symlinked files dropped into a Fonts folder — the file
-# is present and readable, `ls`/Finder show it fine, but it never appears in
-# `system_profiler SPFontsDataType`, so apps like Keynote report the
-# PostScript name as simply not found. No amount of logout/reboot fixes
-# that, because it was never a cache problem. Real copies are the only
-# reliable way to install a font per-user without admin rights. See
-# fonts/source-serif-4/README.md for why these are static instances at all.
+# Fonts are COPIED, not symlinked: fontd silently never registers a symlinked
+# font (present on disk, missing from apps). See fonts/source-serif-4/README.md.
 FONT_FILES := SourceSerif4-Regular.ttf SourceSerif4-Bold.ttf SourceSerif4-Italic.ttf SourceSerif4-BoldItalic.ttf
 
 # Canned recipe: $(call install_symlinks,<group>) — creates every SYMLINKS row
-# tagged with <group>. mkdir -p covers a parent dir that doesn't exist yet
-# (e.g. a clean ~/.config).
-#
-# The `-e && ! -L` guard is load-bearing, not belt-and-braces. `ln -sfn` replaces
-# an existing *symlink*, but against an existing *real directory* it silently
-# creates the link INSIDE it — so on a Mac that has already run fish or nvim,
-# `ln -sfn .../shell/fish ~/.config/fish` yields ~/.config/fish/fish and the
-# config never loads. `doctor` then reports "not symlinked (run: make shell)",
-# and re-running make shell does the same nothing: a loop with no way out.
-# Real files have the matching problem — an existing ~/.gitconfig would be
-# replaced outright with no copy kept. So anything that is not already a symlink
-# is moved aside to <target>.bak-<timestamp> first, and the move is announced.
+# tagged <group>. Anything already there that is not a symlink is moved to
+# <target>.bak-<timestamp> first: `ln -sfn` into an existing real directory
+# would create the link INSIDE it (~/.config/fish/fish), and a real file would
+# be replaced with no copy kept.
 define install_symlinks
 @for row in $(foreach r,$(SYMLINK_ROWS),'$(r)'); do \
     IFS='|'; set -- $$row; unset IFS; \
@@ -159,17 +136,9 @@ backup_if_real = \
         echo "        moved to $$backup"; \
     fi
 
-# Shell fragment: warn unless "$$target" is a symlink that actually RESOLVES.
-# Set `target=...` and `fix=...` first, then invoke. Used by every symlink check
-# in `doctor`.
-#
-# A bare `test -L` was the bug this replaces. It is true for a DANGLING symlink,
-# so a link left pointing at a previous checkout location passed the health check
-# while nothing it named was loading. Found when all three ~/Library/Services
-# links turned out to aim at a ~/.dotfiles path that had not existed since the
-# repo moved to ~/git/dotfiles — `make doctor` had been reporting a clean machine
-# the whole time. That is the same class of failure require-location guards on
-# the WRITE side, missed here on the read side.
+# Shell fragment: warn unless "$$target" is a symlink that actually RESOLVES
+# (a bare `test -L` passes dangling links left by an old checkout path). Set
+# `target=...` and `fix=...` first. Used by every symlink check in `doctor`.
 check_symlink = \
     if [ ! -L "$$target" ]; then \
         echo "WARNING: $$target not symlinked (run: $$fix)"; \
@@ -179,8 +148,8 @@ check_symlink = \
 
 # Canned recipe: $(call install_agent,<source plist path>) — template __HOME__ /
 # __HOMEBREW_PREFIX__ into ~/Library/LaunchAgents, lint, and (re)load it. The
-# launchd label is the plist filename without its .plist suffix. Used by the
-# brewauto / mailsync / resticcheck targets so the install dance lives once.
+# launchd label is the plist filename without its .plist suffix. Used by every
+# agent target in AGENT_PLISTS so the install dance lives once.
 define install_agent
 sed -e 's|__HOMEBREW_PREFIX__|$(HOMEBREW_PREFIX)|g' -e 's|__HOME__|$(HOME)|g' $(1) > $(LAUNCH_AGENTS)/$(notdir $(1))
 plutil -lint $(LAUNCH_AGENTS)/$(notdir $(1))
@@ -188,14 +157,11 @@ plutil -lint $(LAUNCH_AGENTS)/$(notdir $(1))
 launchctl bootstrap gui/$(LAUNCHD_UID) $(LAUNCH_AGENTS)/$(notdir $(1))
 endef
 
-.PHONY: default help require-location install git shell chsh security firefox betterfox-update apps brewauto nvim vale neomutt mailsync resticcheck decksync services macos macos-check harden touchid update doctor status check lint lint-shellcheck lint-fish lint-python lint-luacheck lint-secrets lint-plists writing-check cask-check nvim-check nvim-drift nvim-restore brew-check brew-drift mail-drift agent-drift
+.PHONY: default help require-location install git shell chsh security fonts firefox betterfox-update apps brewauto nvim vale neomutt mailsync resticcheck decksync services macos macos-check harden touchid update doctor status check lint lint-shellcheck lint-fish lint-python lint-luacheck lint-secrets lint-plists writing-check cask-check nvim-check nvim-drift nvim-restore brew-check brew-drift mail-drift agent-drift
 
-# `make` alone still does nothing — running `install` by accident is the thing
-# worth preventing — but refusing in silence taught the user nothing about what
-# to type instead. It prints the target list now, rendered from the `## group |
-# description` tags on the target lines themselves so it cannot go stale the way
-# a hand-written help string would. Adding a target with a tag lists it; adding
-# one without a tag leaves it deliberately unlisted (the lint-* variants).
+# Plain `make` prints help rather than doing anything. The list is rendered
+# from the `## group | description` tags, so tagging a target lists it; an
+# untagged target (the lint-* variants) stays unlisted on purpose.
 default : help
 
 help : ## Print this list
@@ -224,7 +190,7 @@ help : ## Print this list
 	  }' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "Each lint step also runs alone: lint-shellcheck, lint-fish,"
-	@echo "lint-python, lint-luacheck, lint-secrets."
+	@echo "lint-python, lint-luacheck, lint-secrets. lint-plists is separate (macOS only)."
 	@echo "Docs: docs/maintenance.md (targets), README.md (setup)."
 
 install : require-location apps git shell security nvim fonts vale neomutt services brewauto ## setup | Full setup: apps, symlinks, agents, then doctor
@@ -245,8 +211,6 @@ git : require-location ## link | gitconfig/gitignore/gitmessage, lazygit, git ho
 	ln -sf $(DOTFILES)/git/lazygit.yml "$(HOME)/Library/Application Support/lazygit/config.yml"
 	@echo "Ensuring git hooks are executable (core.hooksPath → git/hooks)"
 	chmod +x $(DOTFILES)/git/hooks/pre-commit $(DOTFILES)/git/hooks/pre-push
-	@command -v delta >/dev/null 2>&1 || echo "WARNING: delta not found — git diff/log will fail. Run: make apps"
-	@command -v gitleaks >/dev/null 2>&1 || echo "WARNING: gitleaks not found — commits will NOT be scanned for secrets. Run: make apps"
 chsh : require-location ## setup | Make fish the login shell (sudo)
 	@grep -qF "$(HOMEBREW_PREFIX)/bin/fish" /etc/shells || \
 	    { echo "Adding fish to /etc/shells"; echo "$(HOMEBREW_PREFIX)/bin/fish" | sudo tee -a /etc/shells; }
@@ -317,10 +281,7 @@ betterfox-update : ## maintain | Pull Betterfox upstream; re-run make firefox af
 services : require-location ## link | Automator workflows -> ~/Library/Services
 	@echo "Symlinking macOS Services (Automator workflows)"
 	mkdir -p "$(SERVICES_DIR)"
-	@# A real (non-symlink) workflow of the same name is someone's own work, not
-	@# ours to replace: this used to `rm -rf` it, which inside `make install`'s
-	@# output nobody reads, and it was already gone. Skip and say so instead —
-	@# an unlinked service is a visible, fixable problem; a deleted one is not.
+	@# A real (non-symlink) workflow of the same name is your own work: skip it, never delete.
 	@for wf in $(DOTFILES)/macos/services/*.workflow; do \
 	    name=$$(basename "$$wf"); \
 	    target="$(SERVICES_DIR)/$$name"; \
@@ -338,15 +299,8 @@ apps : require-location ## setup | brew bundle against homebrew/brewfile
 		echo "Homebrew not found. Installing..."; \
 		/bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; \
 	}
-	@# Absolute path, not bare `brew`: the official installer doesn't add brew to
-	@# the current process PATH, so a fresh-machine first run would otherwise fail.
-	@#
-	@# umask 022, not the shell's 077 (env.fish). Homebrew installs software that
-	@# is meant to be world-readable, and this recipe inherits whatever umask the
-	@# calling shell had — so packages installed from fish landed in the Cellar as
-	@# drwx------ while the same package installed by the launchd job landed as
-	@# drwxr-xr-x. Harmless while brew runs as you, invisible, and impossible to
-	@# trace back later. The umask stays 077 for everything you create yourself.
+	@# Absolute brew path: the installer does not add brew to this PATH. umask 022
+	@# so packages installed from fish (umask 077) stay world-readable.
 	umask 022 && $(HOMEBREW_PREFIX)/bin/brew bundle install --file=$(CURDIR)/homebrew/brewfile
 
 brewauto : require-location ## agents | launchd agent: update Homebrew weekly
@@ -397,14 +351,7 @@ macos-check : ## system | Read those defaults back and warn on drift
 	    echo "WARNING: Touch ID for sudo not configured (run: make touchid)"
 	@echo "Done."
 harden : require-location ## system | Firewall, auto security updates, no diagnostics (sudo)
-	@# macOS ships home directories as 0750 (group `staff`), which is what makes
-	@# ~/Public and personal file sharing work. Nothing here uses either, and
-	@# every future local account joins `staff` by default. 0700 does the
-	@# keep-other-users-out job once, in a place you can actually SEE
-	@# (`ls -ld ~`) and that `make doctor` re-checks — rather than relying on
-	@# umask 077 to get every file right forever. The umask stays; this is the
-	@# backstop for the files it misses (anything an app creates, anything
-	@# restored from a backup, anything that predates the umask).
+	@# ~ to 0700: nothing here uses ~/Public or file sharing; doctor re-checks it.
 	@echo "Restricting the home directory to owner-only (0700)"
 	chmod 700 $(HOME)
 	@echo "Enabling the application firewall (inbound) + stealth mode (requires sudo)"
@@ -433,7 +380,7 @@ touchid : require-location ## system | Touch ID for sudo, tmux-safe (sudo)
 nvim : require-location ## link | writing/nvim -> ~/.config/nvim
 	@echo "Symlinking nvim config"
 	$(call install_symlinks,nvim)
-fonts : require-location ## copy | Static Source Serif 4 -> ~/Library/Fonts (see fonts/source-serif-4/README.md)
+fonts : require-location ## link | Static Source Serif 4 -> ~/Library/Fonts (see fonts/source-serif-4/README.md)
 	@echo "Installing Source Serif 4 (static instances)"
 	@mkdir -p "$(HOME)/Library/Fonts"
 	@for f in $(FONT_FILES); do \
@@ -614,22 +561,12 @@ nvim-restore : ## maintain | Check out the nvim plugin commits pinned in lazy-lo
 
 brew-check : ## check | Verify every brewfile package is installed
 	@echo "Checking Brewfile packages..."
-	@# The WARNING: prefix is the shared contract with `make check`, which
-	@# counts and re-lists those lines in its summary — see the note there.
+	@# WARNING: lines are the contract `make check` counts and re-lists.
 	@brew bundle check --file=$(CURDIR)/homebrew/brewfile --no-upgrade || \
 	    echo "WARNING: some Brewfile packages are missing (run: make apps)"
-	@# Packages installed from a fish shell landed in the Cellar as drwx------
-	@# instead of drwxr-xr-x, because conf.d/env.fish sets umask 077 session-wide
-	@# and brew creates directories with its caller's umask. Nothing breaks while
-	@# brew runs as you, which is exactly why it needs saying out loud — otherwise
-	@# the drift is only discoverable by a second account failing to run something.
-	@#
-	@# All three paths that run brew now set umask 022 themselves: this target's
-	@# `apps`, bin/homebrewupdate.sh, and — the one that was missing, and the one
-	@# the drift actually came from — the `brew` fish function. This check stays
-	@# because the wrapper only prevents NEW drift; it cannot fix what a machine
-	@# already has, and it does not exist in a non-fish shell.
-	@# go+rX, capital X: adds execute to directories only, never to data files.
+	@# Cellar dirs created under fish's umask 077 are unreadable to other accounts.
+	@# The brew wrapper, `apps` and homebrewupdate.sh prevent new drift; this finds
+	@# old drift. go+rX adds execute to directories only.
 	@N=$$(find $(HOMEBREW_PREFIX)/Cellar -maxdepth 2 -type d ! -perm -005 2>/dev/null | wc -l | tr -d ' '); \
 	[ "$$N" = 0 ] || \
 	    echo "WARNING: $$N Cellar dirs are not world-readable — installed under a restrictive umask (run: chmod -R go+rX $(HOMEBREW_PREFIX)/Cellar)"
@@ -649,28 +586,11 @@ $(HOME)/.config/neomutt/accounts/local.rc|writing/neomutt/accounts/example.rc
 endef
 SEEDED_MAIL_ROWS := $(strip $(SEEDED_MAIL))
 
-# Shell fragment: read a seeded mail file (or its template) on stdin and write a
-# comparable form on stdout. Strips the values that are legitimately yours so
-# they are never reported as drift, and nothing else:
-#   __HOME__ / path=      the template placeholder, resolved the way make neomutt does
-#   %40                   the percent-encoded @ inside an smtp_url, so it normalizes too
-#   /Users/<name>         to /Users/@USER@
-#   any email address     to @EMAIL@
-#   a ;/,-separated run   collapsed to one @EMAIL@ — see below
-#   realname / name=      dropped outright (a display name, not a setting)
-# Hosts, ports, TLS mode, Maildir paths, channel names and the comments that
-# document them are compared verbatim: those come from the template unchanged,
-# so a difference there means the template moved and this machine did not.
-#
-# The collapse matters because HOW MANY addresses you have is also yours. The
-# address rule alone rewrote the template's `other_email=you@proton.me;` to
-# `@EMAIL@;` and a real two-address line to `@EMAIL@;@EMAIL@;`, so listing a
-# second address of your own was reported as drift forever — and the obvious
-# way to silence that is to delete the line from the template, which quietly
-# removes the slot from every future machine. One `;`/`,`-separated run of
-# addresses is one address as far as this comparison is concerned. Only those
-# two separators: they are what notmuch's other_email and mbsync take. A
-# neomutt `alternates` regex (`|`-separated) would need another.
+# Shell fragment: normalize a seeded mail file or its template so only template
+# changes show as drift. Resolves __HOME__/path=, decodes %40, rewrites
+# /Users/<name> and every address (a ;/,-separated run of them counts as one, so
+# a second address of your own is not drift), and drops realname/name= lines.
+# Hosts, ports, TLS, Maildir paths and comments compare verbatim.
 mail_normalize = sed \
     -e '/^path=/s|__HOME__|$(HOME)|' \
     -e 's|%40|@|g' \
@@ -682,14 +602,9 @@ mail_normalize = sed \
 
 mail-drift : ## check | Compare the seeded mail configs against their templates
 	@echo "Checking seeded mail config against writing/neomutt templates..."
-	@# `make neomutt` copies these three once and then never touches them again —
-	@# the `[ -f ]` guard is deliberate, since each one holds an address or a name
-	@# that does not belong in the repo. The cost is that a template which moves on
-	@# (a new provider, a new sync pattern) silently never reaches a machine that
-	@# already ran the copy. Nothing errors. mbsync just keeps talking to the old
-	@# server, and `doctor` — which only tests that the files EXIST — stays green.
-	@# This is the check that says otherwise. It compares; it never overwrites,
-	@# because the merge needs a human who knows which side is current.
+	@# `make neomutt` seeds these once and never overwrites them (they hold your
+	@# address), so a template that moves on never reaches this machine. This
+	@# compares; it never overwrites — the merge needs a human.
 	@a=$$(mktemp); b=$$(mktemp); \
 	trap 'rm -f "$$a" "$$b"' EXIT; \
 	n=0; \
@@ -729,21 +644,9 @@ AGENT_PLIST_ROWS := $(strip $(AGENT_PLISTS))
 
 agent-drift : ## check | Compare installed launchd agents against this repo's plists
 	@echo "Checking installed launchd agents against this repo's plists..."
-	@# The gap this closes: `make <agent>` templates a plist into
-	@# ~/Library/LaunchAgents and loads it ONCE. Edit the plist here afterwards
-	@# and nothing re-runs -- the machine keeps executing the old copy, and
-	@# `doctor` stays green because it only asks whether the label is loaded.
-	@# That is not hypothetical. resticcheck sat for weeks invoking `archbackup
-	@# check`, a function that had been renamed to `arch backup`, so the weekly
-	@# job woke the machine to print a fish parse error into a log nobody reads
-	@# -- on the agent whose entire job is proving the backups are restorable.
-	@# nvim-drift, brew-drift and mail-drift all existed; the agents had nothing.
-	@#
-	@# Compares NORMALIZED JSON, not bytes. plutil drops the comments and
-	@# python sorts the keys, so the only differences reported are ones launchd
-	@# would actually act on. Byte-diffing was tried first and immediately cried
-	@# wolf on decksync, whose installed copy differed from the repo's in a
-	@# rewritten explanatory comment and nothing else.
+	@# An agent is a one-time copy: edit its plist here and the machine keeps the
+	@# old one while `doctor` stays green (resticcheck ran a renamed function for
+	@# weeks). Compares normalized JSON so comment-only differences are ignored.
 	@t=$$(mktemp); a=$$(mktemp); b=$$(mktemp); \
 	trap 'rm -f "$$t" "$$a" "$$b"' EXIT; \
 	norm() { \
@@ -793,11 +696,7 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	    "$(DOTFILES)/git/hooks"|"~/git/dotfiles/git/hooks") ;; \
 	    *) echo "WARNING: git core.hooksPath not set to dotfiles hooks (run: make git)" ;; \
 	esac
-	@command -v gitleaks >/dev/null 2>&1 || echo "WARNING: gitleaks not installed — pre-commit secret scan inactive (run: make apps)"
-	@# conf.d/paths.fish wraps its whole parse in `if test -f`, deliberately, since
-	@# a missing paths.env means a broken checkout with no worthwhile fallback.
-	@# But the else-branch is silence: every workflow function then fails one at a
-	@# time with "not configured", which is a true message about the wrong layer.
+	@# Without paths.env every workflow function fails separately with "not configured".
 	@test -f $(CURDIR)/paths.env || \
 	    echo "WARNING: paths.env missing — every workflow location is unset (broken checkout? re-clone or restore the file)"
 	@if [ -L "$(HOME)/.gnupg/gpg-agent.conf" ]; then echo "WARNING: gpg-agent.conf is a broken symlink (run: make security)"; elif [ ! -f "$(HOME)/.gnupg/gpg-agent.conf" ]; then echo "WARNING: gpg-agent.conf not written (run: make security)"; fi
@@ -806,13 +705,7 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	    if [ -L "$$target" ]; then echo "WARNING: $$target is a symlink — macOS won't register a symlinked font (run: make fonts)"; \
 	    elif [ ! -f "$$target" ]; then echo "WARNING: $$target not installed (run: make fonts)"; fi; \
 	done
-	@test -f $(HOME)/.mbsyncrc        || echo "WARNING: ~/.mbsyncrc not found (run: make neomutt)"
-	@test -f $(HOME)/.notmuch-config  || echo "WARNING: ~/.notmuch-config not found (run: make neomutt)"
-	@# `mail-drift` cannot see this one: it normalizes every address to @EMAIL@ so
-	@# that YOUR address is not reported as drift, which means the template's
-	@# placeholder normalizes to exactly the same thing. A file still carrying
-	@# `you@proton.me` is therefore a perfect match on that check while mbsync
-	@# authenticates as nobody. Named literally here, on purpose.
+	@# mail-drift normalizes addresses, so an unfilled placeholder looks identical to it.
 	@P=$$(grep -l 'you@proton\.me\|you%40proton\.me\|you@yourdomain\.com\|Your Name' \
 	    $(HOME)/.mbsyncrc $(HOME)/.notmuch-config \
 	    $(HOME)/.config/neomutt/accounts/local.rc 2>/dev/null | tr '\n' ' '); \
@@ -846,11 +739,7 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	    M=$$(stat -f '%Lp' "$$k"); \
 	    case "$$M" in *00) ;; *) echo "WARNING: private key $$k is mode $$M — want 600 (chmod 600 $$k)" ;; esac; \
 	done
-	@# The home directory itself. macOS ships it 0750, so `staff` — which every
-	@# local account joins — can traverse it. `umask 077` in env.fish covers files
-	@# this shell creates, but not what an app creates, what a backup restores, or
-	@# anything predating the umask. This is the one mode that makes those moot,
-	@# and unlike a umask you can see it: ls -ld ~
+	@# macOS ships ~ as 0750 (group staff); `make harden` sets 0700, a backstop the umask can't be.
 	@M=$$(stat -f '%Lp' "$(HOME)"); \
 	case "$$M" in 700) ;; *) echo "WARNING: home directory is mode $$M — group/other can traverse it (run: make harden)" ;; esac
 	@echo "Checking shell..."
@@ -871,16 +760,9 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	            echo "WARNING: $$agent plist installed but not loaded (run: launchctl bootstrap gui/$(LAUNCHD_UID) $(LAUNCH_AGENTS)/$$agent.plist)"; \
 	    fi; \
 	done
-	@# The loop above proves the backup check RAN. This proves it PASSED — a
-	@# different question, and the only one that matters. `arch backup check`
-	@# exits 0 when the drive is unmounted (deliberately: a weekly failure for a
-	@# normally-unplugged drive would train you to ignore the job), so a loaded
-	@# agent and a green `make check` read identically whether the backup was
-	@# verified last Sunday or has never been verified at all. This machine's
-	@# log held seven consecutive skips and zero passes when that was written.
-	@# arch backup stamps ~/.local/.restic_verified on a success; this reads
-	@# its age. Gated on the plist because `make resticcheck` is opt-in — a
-	@# machine that never set up backups should not be nagged about them.
+	@# Loaded is not passed: `arch backup check` exits 0 when the drive is
+	@# unmounted, so read the age of the stamp it writes on a real pass. Gated on
+	@# the plist because resticcheck is opt-in.
 	@STAMP=$(HOME)/.local/.restic_verified; \
 	if [ -f "$(LAUNCH_AGENTS)/org.jaredeberle.resticcheck.plist" ]; then \
 	    if [ ! -f "$$STAMP" ]; then \
@@ -893,19 +775,9 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	fi
 	@echo "Done."
 check : ## check | Everything read-only: doctor + macos-check + brew-check + nvim-drift + mail-drift + agent-drift
-	@# Runs the three read-only check targets, then summarizes. The summary is
-	@# the point: doctor + macos-check + brew-check emit ~30 lines of "Checking
-	@# ..." headers, and a WARNING scrolls past in the middle of them. This used
-	@# to end with an unconditional "All health checks complete", so a machine
-	@# with a dozen real problems still signed off with a success line.
-	@#
-	@# Every check emits its problems as `WARNING: <what> (run: make <target>)`,
-	@# so counting and re-listing those lines needs no other bookkeeping. Adding
-	@# a check anywhere means matching that format and nothing else.
-	@#
-	@# Deliberately still exits 0: a non-zero exit here would print
-	@# "make: *** [check] Error 1" under the summary, which reads as "the health
-	@# check itself broke" rather than "your machine needs three fixes".
+	@# Runs the read-only checks, then counts and re-lists every `WARNING:` line,
+	@# so a problem can't scroll past. Exits 0 on purpose: make's "Error 1" would
+	@# read as the check itself breaking.
 	@tmp=$$(mktemp); \
 	trap 'rm -f "$$tmp"' EXIT; \
 	$(MAKE) --no-print-directory doctor macos-check brew-check nvim-drift mail-drift agent-drift 2>&1 | tee "$$tmp"; \

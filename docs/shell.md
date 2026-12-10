@@ -41,10 +41,8 @@ built into fish, so there are no shell plugins to source or `compinit` to run.
 - `conf.d/paths.fish` — exports the workflow locations from
   [`paths.env`](../paths.env) (Zotero library, notes trees, website repo);
   per-machine `set -Ux` overrides win.
-- `conf.d/options.fish` — documents how zsh `setopt`s map to fish defaults and
-  disables the startup greeting.
 - `conf.d/aliases.fish` — see below.
-- `config.fish` — interactive setup: keybindings, fzf, zoxide.
+- `config.fish` — interactive setup: keybindings, fzf, zoxide; disables the greeting.
 - `functions/` — autoloaded functions (see below).
 - `functions/fish_prompt.fish` — native fish prompt: directory (Nord purple),
   git branch (Nord yellow), git status indicators (Nord blue), prompt character
@@ -54,13 +52,13 @@ built into fish, so there are no shell plugins to source or `compinit` to run.
 
 - **History:** **shared** across sessions, de-duplicated, and effectively
   unbounded — all by default (no `HISTSIZE`/`SHARE_HISTORY` to configure).
-- **Autosuggestions** and **syntax highlighting** are built in (replacing
-  `zsh-autosuggestions`/`zsh-syntax-highlighting`), as are man-page-backed
-  **completions** (no `compinit`).
+- **Autosuggestions**, **syntax highlighting**, and man-page-backed
+  **completions** are built in.
 - **Directory history** — `prevd`/`nextd` (Alt-←/→) and `cd -` cover the
   `AUTO_PUSHD` workflow; `**` recursive globbing is built in.
-- **Gaps vs zsh:** fish has no `AUTO_CD` (use `cd`, or zoxide's `z`), no
-  `NO_CLOBBER` (`>` overwrites — use `>>`), and no `HIST_IGNORE_SPACE`.
+- **No clobber guard:** `>` always overwrites — use `>>`. Space-prefixed
+  commands and lines that look like they carry a credential stay out of history
+  (`functions/fish_should_add_to_history.fish`).
 
 ### Keybindings
 
@@ -79,76 +77,17 @@ picker.
 
 ### Aliases
 
-**Editor & files**
+[`conf.d/aliases.fish`](../shell/fish/conf.d/aliases.fish) is the list — each
+line carries its own comment, so it is not copied here. The shape of it:
 
-| Alias       | Expands to                                              |
-|-------------|---------------------------------------------------------|
-| `v`, `vim`  | `nvim`                                                  |
-| `cat`       | `bat`                                                   |
-| `ls`        | `eza --icons=always`                                    |
-| `ll`        | `eza -lh --git --icons=always --group-directories-first`|
-| `la`        | `eza -lah --git --icons=always --group-directories-first`|
-| `lt`        | `eza --tree --level=2 --icons=always`                   |
-| `ltt`       | `eza --tree --level=3 --icons=always`                   |
-| `recent`    | `eza -lah --sort=modified`                              |
-| `biggest`   | `eza -lah --sort=size --reverse`                        |
-| `findd`     | `fd --type d`                                           |
-| `findf`     | `fd --type f`                                           |
-
-**Safety & navigation**
-
-| Alias                | Expands to                               |
-|----------------------|------------------------------------------|
-| `cp` / `mv`          | `cp -i` / `mv -i` (prompt before clobber)|
-| `..` / `...` / `....`| `cd ..` / `cd ../..` / `cd ../../..`     |
-| `reload`             | `exec fish`                              |
-| `paths`              | Print `$PATH` one entry per line         |
-
-**Clipboard & keys**
-
-| Alias            | Expands to                                         |
-|------------------|----------------------------------------------------|
-| `cb`             | `pbcopy` (pipe into it: `echo hi \| cb`)           |
-| `cv`             | `pbpaste`                                          |
-| `pubkey-github`  | Copy `~/.ssh/secretive_github.pub` to the clipboard   |
-| `pubkey-codeberg`| Copy `~/.ssh/secretive_codeberg.pub` to the clipboard |
-
-**System / network / housekeeping**
-
-| Alias                     | Purpose                                                       |
-|---------------------------|---------------------------------------------------------------|
-| `myip`                    | Public IP via `ifconfig.me`                                   |
-| `ports`                   | Listening TCP ports (`lsof`)                                  |
-| `network`                 | `networkQuality` speed test                                   |
-| `disk`                    | `df -h` — free/used space per mount                           |
-| `usage`                   | `du -sh -- *` — directory sizes in cwd (pairs with `biggest`) |
-| `brewup`                  | `brew update && upgrade && cleanup`                           |
-| `flushdns`                | Flush the macOS DNS cache                                     |
-| `cleands`                 | Delete `.DS_Store` files under the current tree               |
-| `showfiles` / `hidefiles` | Toggle hidden files in Finder                                 |
-
-**Git**
-
-| Abbr   | Expands to                                              |
-|--------|---------------------------------------------------------|
-| `lg`   | `lazygit`                                               |
-| `gs`   | `git status -sb`                                        |
-| `ga`   | `git add`                                               |
-| `gc`   | `git commit`                                            |
-| `gp`   | `git push`                                              |
-| `gpl`  | `git pull`                                              |
-| `gf`   | `git fetch`                                             |
-| `gd`   | `git diff` (rendered by delta)                          |
-| `gds`  | `git diff --staged`                                     |
-| `gwd`  | `git wdiff` — word-level diff for prose/manuscripts     |
-| `gl`   | `git log --oneline --graph --decorate -20`              |
-| `glo`  | `git log --graph --decorate --oneline --all`            |
-| `gco`  | `git checkout`                                          |
-| `gb`   | `git branch`                                            |
-| `grst` | `git restore`                                           |
-| `gund` | `git reset --soft HEAD~1` (undo last commit)            |
-| `gus`  | `git restore --staged` (unstage)                        |
-| `glst` | `git log -1 HEAD` (show last commit)                    |
+- **Aliases** for things you never need to see expanded: `v`/`vim` → `nvim`,
+  `cat` → `bat`, `ls`/`ll`/`la`/`lt` → `eza`, `cp`/`mv` with `-i`, clipboard
+  (`cb`, `cv`), `pubkey-github`/`pubkey-codeberg`, and housekeeping (`brewup`,
+  `flushdns`, `ports`, …). `alias` with no arguments lists them all.
+- **Abbreviations** (`abbr`) for git, so the real command is visible before
+  Enter: `gs`, `ga`, `gc`, `gp`, `gd`, `gwd` (word diff for prose), `gl`, `gund`
+  (undo last commit), …, plus `lg` (lazygit) and `tm` (attach tmux `main`).
+  `abbr` with no arguments lists them all.
 
 ### Functions (`shell/fish/functions/`)
 
@@ -207,7 +146,7 @@ failures, a missing tool and a missing path.
 | `gitup`                 | Run `gitup` over the tracked bookmarks file (`git/gitup-bookmarks`)                   |
 | `gpg-master-import`     | Import the offline GPG master key from USB for editing                                |
 | `gpg-master-done`       | Remove master key and reimport machine-specific subkeys only                          |
-| `mailsync`              | Sync mail on demand (`mbsync -a` + `notmuch new`) — see [Mail](mail.md)               |
+| `mailsync`              | Trigger the mailsync launchd job now — see [Mail](mail.md)                            |
 | `mkd <dir>`             | `mkdir -p` then `cd` into it                                                          |
 | `o [paths]`             | `open` the current dir (no args) or the given paths                                   |
 | `pman <cmd>`            | Open a man page rendered as a PDF in Preview                                          |

@@ -4,7 +4,7 @@ When something feels off — a command missing, a config not applying, a fresh
 machine acting differently — start here. Two commands cover most situations:
 
 - **`make check`** — every read-only health check at once (symlinks, keys,
-  macOS defaults, Homebrew packages, tool binaries). Anything wrong prints a
+  macOS defaults, Homebrew packages, and nvim/mail/launchd-agent drift). Anything wrong prints a
   `WARNING: ... (run: make <target>)` line that names the fix.
 - **`make lint`** — checks the repo's own files for mistakes (shell scripts,
   fish syntax, Python, Lua, and a scan for accidentally committed secrets). Run
@@ -78,33 +78,17 @@ items will also appear, so it never removes anything.
 
 ## Repository layout
 
-```
-dotfiles/
-├── Makefile              # symlink/install targets (see below)
-├── paths.env             # workflow locations (Zotero, notes, website) — single source of truth
-├── docs/                 # this documentation
-├── backup/               # restic-check LaunchAgent plist template
-├── bin/                  # scripts on $PATH (brew jobs, ipic, waybackup, writing helpers)
-├── security/             # ssh, gpg, dirmngr, firefox configs + pinned known_hosts
-│   ├── betterfox/        # Betterfox submodule (upstream user.js — never edited)
-│   └── user-overrides.js # personal Firefox prefs appended on top of Betterfox
-├── git/                  # gitconfig, gitignore, gitmessage, lazygit.yml
-│   └── hooks/            # pre-commit (gitleaks) and pre-push, via core.hooksPath
-├── homebrew/             # Brewfile + LaunchAgent plist templates
-├── keynote/              # lecture-deck → flash-drive sync (script, .app source, plist)
-├── macos/services/       # Automator workflows symlinked into ~/Library/Services
-├── shell/                # all terminal/shell environment configs
-│   ├── bat/              # bat pager config
-│   ├── fish/             # config.fish, conf.d, functions, completions
-│   ├── ghostty/          # terminal emulator config
-│   └── tmux.conf         # tmux config
-├── tests/                # writing-check.sh (fixture-backed smoke tests)
-└── writing/              # editor, Pandoc templates, Vale configs, and mail
-    ├── nvim/             # Neovim config; spell/ holds the tracked personal dictionary
-    ├── neomutt/          # neomuttrc, gpg.rc, colors.rc, mailcap, mbsyncrc, notmuch-config, plist
-    ├── pandoc/           # metadata template, CSL styles, reference.docx
-    └── vale/             # global vale.ini, project template, and the Academic vocabulary
-```
+| Path | What lives there |
+|---|---|
+| `Makefile`, `paths.env` | install/check targets; workflow locations (single source of truth) |
+| `bin/` | scripts on `$PATH` — see [Automation](automation.md#bin) |
+| `shell/` | fish, Ghostty, tmux, bat |
+| `git/` | gitconfig, lazygit, and the hooks wired in via `core.hooksPath` |
+| `security/` | ssh, gpg, Firefox (Betterfox submodule + `user-overrides.js`) |
+| `writing/` | Neovim, Pandoc, Vale, NeoMutt |
+| `homebrew/`, `backup/`, `keynote/` | Brewfile and the launchd plists |
+| `macos/services/`, `fonts/` | Automator workflows; Source Serif 4 static instances |
+| `tests/` | `writing-check.sh`, `cask-check.sh` |
 
 ## Changing values (where things live)
 
@@ -207,45 +191,9 @@ side of the same question is in [Security → SSH key custody](security.md#ssh-k
 
 ## Makefile targets
 
-Run `make <target>`. Plain `make` prints this list rather than doing anything,
-so nothing destructive happens by accident — `make help` is the same thing, and
-`dots help` reaches it from any directory. The list is generated from the
-targets' own `## group | description` tags, so it cannot drift.
-
-| Target             | What it does                                                                                        |
-|--------------------|-----------------------------------------------------------------------------------------------------|
-| `help`             | Print every target, grouped, with one line each (also what plain `make` does)                        |
-| `install`          | Runs `apps git shell security nvim vale neomutt services brewauto` in order, then `doctor`          |
-| `chsh`             | Adds fish to `/etc/shells` and sets it as the login shell via `dscl` (requires sudo)                |
-| `git`              | Symlinks `gitconfig`/`gitignore`/`gitmessage` + lazygit config; makes the `pre-commit` (gitleaks) and `pre-push` (website preflight) hooks executable |
-| `shell`            | Symlinks fish (`shell/fish/`), Ghostty, tmux, and bat configs                                       |
-| `security`         | Symlinks SSH config + pinned `known_hosts` + GPG configs; creates `~/.ssh/control` and `~/.gnupg` with safe perms |
-| `firefox`          | Detects the default Firefox profile via `installs.ini` and writes `user.js` (Betterfox + overrides) |
-| `betterfox-update` | Pulls latest Betterfox upstream into the submodule; re-run `make firefox` afterwards               |
-| `apps`             | `brew bundle` against `homebrew/brewfile` (CLIs, casks, fonts, Mac App Store apps) |
-| `nvim`             | Symlinks the whole `writing/nvim/` dir → `~/.config/nvim`                                           |
-| `vale`             | Writes a global `~/.vale.ini` with an absolute `StylesPath`, creates the styles dir, runs `vale sync` |
-| `neomutt`          | Symlinks NeoMutt config files into `~/.config/neomutt/`, creates cache dirs, scaffolds `~/.mbsyncrc` and `~/.notmuch-config` from templates if missing |
-| `services`         | Symlinks the Automator workflows in `macos/services/` into `~/Library/Services` (run by `make install`; see [Automation → macOS Services](automation.md#macos-services)) |
-| `mailsync`         | Installs a launchd agent that runs `mbsync -a && notmuch new` every 5 minutes                      |
-| `resticcheck`      | Installs a launchd agent that runs `arch backup check` (restic integrity) weekly; no-op when the backup drive is unmounted |
-| `decksync`         | Installs a `WatchPaths` launchd agent that syncs the Keynote lecture decks to the "Slides" flash drive whenever a volume mounts; no-op unless that drive appeared |
-| `brewauto`         | Installs a `launchd` agent that updates Homebrew weekly — formulae plus font/CLI casks; app casks and outdated App Store (`mas`) apps are reported for you to upgrade by hand, and a `brew bundle check` runs after (`homebrewupdate.sh` caps its own log at 1 MB) |
-| `macos`            | Writes sensible macOS system defaults (keyboard repeat, Finder, Dock, screenshots, system)          |
-| `macos-check`      | Reads every key set by `make macos` plus the security checks (FileVault, firewall, auto-updates, Touch ID) and warns on any missing/wrong |
-| `harden`           | **(sudo)** Sets `~` to `0700`, enables the application firewall + stealth mode, automatic macOS security updates, and opts out of Apple diagnostics submission |
-| `touchid`          | **(sudo)** Writes `/etc/pam.d/sudo_local` to enable Touch ID for `sudo` (with `pam_reattach` so it works inside tmux) |
-| `brew-check`       | Runs `brew bundle check` to verify every Brewfile package is installed |
-| `brew-drift`       | Lists formulae/casks installed but **not** in the Brewfile (reverse of `brew-check`; dry run)       |
-| `agent-drift`      | Compares the installed LaunchAgents against this repo's plists and names the target that reinstalls each stale one. Compares normalized JSON (`plutil` + sorted keys), so rewritten comments are not reported — only differences launchd would act on |
-| `lint`             | Runs repo static checks: shellcheck for scripts/hooks, fish syntax checks, `py_compile` for the Python helpers, luacheck for nvim Lua, and a full-history gitleaks scan. Each also runs standalone as `lint-shellcheck`/`lint-fish`/`lint-python`/`lint-luacheck`/`lint-secrets` |
-| `lint-plists`      | macOS-only: `plutil -lint` over tracked LaunchAgents and Automator workflow files                    |
-| `cask-check`       | Fixture test for `bin/caskclassify.py` — asserts app/pkg/unknown-artifact casks never classify as safe to upgrade unattended. Offline; no Homebrew needed |
-| `writing-check`    | Runs fixture-backed smoke tests for the academic-writing helpers (`citecheck`, `zotcheck`, `readnote`, `mdlinks`) |
-| `nvim-check`       | Runs a headless Neovim startup smoke test in a temporary XDG tree                                    |
-| `update`           | Updates the non-brew toolchain — Neovim plugins (Lazy sync) and `vale sync`; Homebrew/Betterfox stay on their own paths. Also prints the CI-pinned vs. local gitleaks version, since that pin is bumped by hand |
-| `doctor`           | Checks symlinks, SSH keys, key/secret-dir permissions, login shell, vale styles, GPG key, git hooksPath/gitleaks, that launchd agents are loaded, and how long since the backup last passed an integrity check (FileVault is checked by `macos-check`) |
-| `check`            | Runs all read-only health checks at once: `doctor` + `macos-check` + `brew-check` + `nvim-drift` + `mail-drift` + `agent-drift` |
+`make help` (or plain `make`, or `dots help` from anywhere) lists every target,
+grouped, from the `## group | description` tags on the target lines — that list
+is the reference, so it is not repeated here.
 
 `harden` and `touchid` are **not** part of `make install` — they touch system
 files under `sudo`, so run them deliberately. `resticcheck` is optional and only

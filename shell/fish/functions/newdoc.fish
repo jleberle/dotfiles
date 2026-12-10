@@ -44,14 +44,27 @@ function newdoc --description 'Create a new Markdown document pre-filled with Pa
         return 1
     end
 
-    set -l today (date +%Y-%m-%d)
-    set -l author (git config user.name)
+    set -l tmpl "$DOTFILES_DIR/writing/pandoc/metadata.yaml.tmpl"
+    __need_path newdoc file "metadata template" "$tmpl"; or return 1
 
-    # CSL defaults to CMOS 18th edition (current since Sept 2024); swap the
-    # frontmatter to ...-17th-edition.csl for journals still on 17e. Keep this
-    # default in sync with writing/pandoc/metadata.yaml.tmpl — the CSL must live in
-    # document metadata, not defaults.yaml (defaults override frontmatter).
-    printf '---\ntitle: "%s"\nauthor: "%s"\ndate: %s\n\nbibliography:\n  - %s\n\ncsl: %s/writing/pandoc/chicago-notes-bibliography-18th-edition.csl\n\nlink-citations: true\n\nreference-doc: %s/writing/pandoc/reference.docx\n\ngeometry: margin=1in\n\nfontsize: 12pt\n\nlinestretch: 1.5\n---\n\n' $title $author $today $ZOTERO_LIBRARY_JSON $DOTFILES_DIR $DOTFILES_DIR > $filename
+    set -l author (git config user.name)
+    test -n "$author"; or set author "Your Name"
+
+    # Same template newmeta renders, so the two cannot drift. Its opening
+    # comment block (up to the first blank line) describes metadata.yaml, not
+    # a document, so it is dropped; the title is swapped in literally with
+    # `string replace`, so quotes or slashes in it need no sed escaping.
+    begin
+        echo ---
+        sed -e "s|__ZOTERO_LIBRARY_JSON__|$ZOTERO_LIBRARY_JSON|g" \
+            -e "s|__DOTFILES__|$DOTFILES_DIR|g" \
+            -e "s|__AUTHOR__|$author|g" \
+            -e "s|__TODAY__|"(date +%Y-%m-%d)"|g" \
+            -e '1,/^$/d' "$tmpl" \
+            | string replace -- 'title: "Untitled"' "title: \"$title\""
+        echo ---
+        echo
+    end >$filename
 
     nvim $filename
 end

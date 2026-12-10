@@ -4,8 +4,7 @@ function fish_should_add_to_history --description 'Keep secrets and space-prefix
     # (which is plaintext and effectively unbounded here).
     set -l cmd $argv[1]
 
-    # Leading whitespace → opt out of history for this command (the HISTIGNORESPACE
-    # behavior the options.fish notes called out as missing).
+    # Leading whitespace → opt out of history for this command (HISTIGNORESPACE).
     if string match -qr '^\s' -- $cmd
         return 1
     end

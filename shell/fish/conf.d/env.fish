@@ -1,13 +1,12 @@
 # ------------------------------------------------------------------------------
-# Environment + PATH  (mirrors zsh/zshenv + zsh/zprofile)
+# Environment + PATH
 #
 # conf.d/*.fish is sourced for EVERY fish session (interactive, login, and
-# script), so this is the fish equivalent of zshenv/zprofile: things that must
-# exist regardless of how the shell was started.
+# script): things that must exist regardless of how the shell was started.
 # ------------------------------------------------------------------------------
 
 # --- Homebrew -----------------------------------------------------------------
-# Equivalent to `eval "$(brew shellenv)"` in zprofile. The `fish` argument makes
+# Equivalent to `eval "$(brew shellenv)"`. The `fish` argument makes
 # brew emit fish syntax (set -gx / fish_add_path) instead of POSIX exports.
 set -gx HOMEBREW_NO_ENV_HINTS 1       # suppress hints in brew output
 set -gx HOMEBREW_NO_ANALYTICS 1       # disable telemetry
@@ -17,7 +16,7 @@ if test -x /opt/homebrew/bin/brew
 end
 
 # --- PATH ---------------------------------------------------------------------
-# zprofile prepended ~/git/dotfiles/bin and ~/.local/bin ahead of everything.
+# Prepend ~/git/dotfiles/bin and ~/.local/bin ahead of everything.
 # fish_add_path is idempotent and de-duplicates (the `typeset -U path` analog).
 # --global keeps this per-session (recomputed each startup) instead of writing
 # to universal variables, so nothing leaks into the repo's fish_variables.
@@ -55,7 +54,7 @@ end
 # other read (e.g. files served by a local web root), chmod those explicitly.
 umask 077
 
-# --- Editors / pagers (mirrors zshenv) ----------------------------------------
+# --- Editors / pagers ---------------------------------------------------------
 set -gx EDITOR nvim
 set -gx VISUAL nvim
 set -gx PAGER 'bat --style=plain'
@@ -70,7 +69,7 @@ set -gx BAT_THEME 'Nord'
 # --- LS_COLORS ----------------------------------------------------------------
 # Consumed by eza (and any GNU ls). Prefer GNU dircolors; fall back to a sane
 # default. (fish's own completion-menu colors are themed separately, via the
-# fish_color_* / fish_pager_color_* variables — see conf.d/options.fish.)
+# fish_color_* / fish_pager_color_* variables.)
 if type -q dircolors
     set -gx LS_COLORS (dircolors -b | string match -rg "LS_COLORS='(.*)';")
 else

@@ -86,7 +86,7 @@ jobs:
         run: make lint-secrets
 
   # Monthly cron (and manual runs) only. What this job checks — plist syntax,
-  # native Neovim startup, macOS-side workflow scripts — changes with the OS,
+  # native Neovim startup, the cask classifier on macOS python — changes with the OS,
   # not with our commits, so running it per-push spent the most expensive
   # runner class GitHub offers on a result that was already known. The Linux
   # job still gates every push and PR, and `workflow_dispatch` is there to run
@@ -112,9 +112,9 @@ jobs:
       - name: plist / workflow lint
         run: make lint-plists
 
-      - name: Writing workflow checks
-        run: make writing-check
-
+      # writing-check is not repeated here: the Linux job runs it on every push,
+      # and it has no macOS-specific path. cask-check stays on both platforms
+      # deliberately (see CLAUDE.md).
       - name: Cask classifier test
         run: make cask-check
 

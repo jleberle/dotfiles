@@ -71,12 +71,8 @@ function arch --description 'Archival scan tools: grep | ocr | verify | backup'
             end
 
         case verify
-            # `update` is a subcommand WORD, not a flag, because it selects a
-            # different action. The repo's rule: words choose what a command does
-            # (`arch backup` snapshots|check, `site <cmd>`, docx2md all|accept|reject);
-            # flags modify how it does it (zotcheck --list, readnote --primary,
-            # csvsort --header). This was `archverify --update` before that rule was
-            # written down; `--update` still works here for the same reason.
+            # `update` is a subcommand word (words choose the action, flags modify
+            # it); `--update` is still accepted from the old archverify.
             #
             # The scans are irreplaceable primary sources. This records a checksum
             # of every file under the archive folder so silent corruption — a bad
@@ -162,24 +158,12 @@ function arch --description 'Archival scan tools: grep | ocr | verify | backup'
                 case snapshots
                     restic -r $ARCHIVE_RESTIC_REPO snapshots
                 case check
-                    # Verify repository integrity (structure + a sampled subset of
-                    # the actual data). Turns "I have backups" into "I have
-                    # restorable backups". Scheduled weekly via
-                    # org.jaredeberle.resticcheck — see `make resticcheck`.
-                    #
-                    # An unmounted drive is the one case that must exit 0: the
-                    # drive is normally unplugged, and a weekly failure for that
-                    # would train you to ignore this job's output. EVERYTHING else
-                    # must exit non-zero. This used to be a single `restic cat
-                    # config` test whose failure was always blamed on the drive —
-                    # so a wrong password, a corrupt repo, or a repo that had been
-                    # deleted all reported "drive unmounted?" and returned success,
-                    # forever, while verifying nothing. The mount is now tested
-                    # separately from the repo.
-                    #
-                    # Only local repo paths can be tested this way; a remote repo
-                    # (sftp:/s3:/rest: …) has no local directory, so for those any
-                    # failure is a real failure.
+                    # Repo structure + a 5% data sample. An unmounted drive is the ONE
+                    # case that exits 0 (it is normally unplugged; a weekly failure
+                    # would train you to ignore the job); everything else — wrong
+                    # password, corrupt or missing repo — must fail, so the mount is
+                    # tested separately from the repo. Remote repos (sftp:, s3:, …)
+                    # have no local dir, so any failure is real.
                     if not string match -qr '^[a-z0-9]+:' -- $ARCHIVE_RESTIC_REPO
                         if not test -d "$ARCHIVE_RESTIC_REPO"
                             echo "arch backup: $ARCHIVE_RESTIC_REPO not present (drive unmounted?) — skipping check" >&2
@@ -198,23 +182,9 @@ function arch --description 'Archival scan tools: grep | ocr | verify | backup'
                         return $check_status
                     end
 
-                    # Record WHEN the backup was last actually verified. The skip
-                    # above returns 0 on purpose, which is exactly why this stamp
-                    # has to exist: on a machine whose drive is rarely plugged in,
-                    # the weekly job logs "skipping check" forever, `make doctor`
-                    # reports the agent healthy, and nothing anywhere distinguishes
-                    # "verified last Sunday" from "never verified since the repo
-                    # was created". `make doctor` reads this file's mtime and says
-                    # how old the last PASS is.
-                    #
-                    # Keyed to restic's exit status, never to a phrase in its
-                    # output — a reworded success message in some future restic
-                    # would otherwise turn this silently into a permanent "never
-                    # verified", which is the same class of bug as the one the
-                    # comment above describes.
-                    #
-                    # Status captured explicitly rather than read after `if not`,
-                    # which rewrites it to 0 (same reason bin/homebrewupdate.sh does).
+                    # Stamp a PASS (keyed to restic's exit status, never its wording):
+                    # since a skip also exits 0, `make doctor` reads this mtime to
+                    # tell "verified last Sunday" from "never verified".
                     mkdir -p $HOME/.local
                     touch $HOME/.local/.restic_verified
                 case '' backup
