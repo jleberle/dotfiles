@@ -70,10 +70,10 @@ step() {
         # Notify if Hugo was upgraded: local Hugo now differs from the version
         # the website deploys with (~/git/website/.hugo-version, mirrored in
         # Cloudflare's HUGO_VERSION). `site doctor` and `site check` both flag
-        # the mismatch; ~/git/website/docs/maintenance.md has the upgrade steps.
+        # the mismatch; ~/git/website/docs/operations.md has the upgrade steps.
         HUGO_AFTER=$("$HUGO" version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || echo "")
         if [[ -n "$HUGO_BEFORE" && -n "$HUGO_AFTER" && "$HUGO_BEFORE" != "$HUGO_AFTER" ]]; then
-            FOLLOWUP="site doctor, then ~/git/website/docs/maintenance.md (After Upgrading Hugo)"
+            FOLLOWUP="site doctor, then ~/git/website/docs/operations.md (Upgrading Hugo)"
             echo "Hugo updated: $HUGO_BEFORE → $HUGO_AFTER"
             echo "  → run: $FOLLOWUP"
             osascript -e "display notification \"Hugo $HUGO_BEFORE → $HUGO_AFTER. Run: site doctor\" with title \"Homebrew Update\" sound name \"Glass\""

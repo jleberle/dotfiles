@@ -127,7 +127,11 @@ function __site_usage --description 'Grouped help for `site`, rendered from __si
         test $n -gt $width; and set width $n
     end
 
+    set -l rows (__site_registry)
     for i in (seq (count $groups))
+        # Skip a group with no commands rather than print a bare heading.
+        set -l tab (printf '\t')
+        string match -q -- "*$tab$groups[$i]$tab*" $rows; or continue
         echo
         set_color --bold
         echo "  $titles[$i]"

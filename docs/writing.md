@@ -376,7 +376,7 @@ site newsource article "Title"   # prefills from Crossref (DOI)
 **Finish a source:**
 
 ```sh
-site finishsource [slug]         # lists current sources if no slug
+site finish [slug]               # lists current sources if no slug
 ```
 
 Flips the source page's `status` to `read`, stamps `finished`, and derives

@@ -303,8 +303,8 @@ map("n", "<leader>bp", function()
 	end)
 end, { desc = "Publish current draft to content/" })
 
--- Preflight gate (site check / scripts/preflight.sh): blocking failures +
--- advisories. Async since a full run builds the site with Hugo.
+-- Preflight gate (site check / scripts/preflight.sh). Async since it builds
+-- the site with Hugo.
 map("n", "<leader>bc", function()
 	vim.notify("Running site check …")
 	run_notify(fish_cmd({ "site", "check" }), "site check", vim.log.levels.ERROR)

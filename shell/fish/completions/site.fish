@@ -26,14 +26,7 @@ complete -c site -n __site_no_subcommand -a 'help' -d 'Show what site can do'
 complete -c site -n 'not __site_no_subcommand' -F
 
 # Flags worth surfacing, scoped to the commands that accept them.
-complete -c site -n '__fish_seen_subcommand_from check preflight' -l strict -d 'Also fail on Hugo warnings'
-complete -c site -n '__fish_seen_subcommand_from check preflight' -l full -d 'Run exactly what CI runs (advisories become failures)'
-complete -c site -n '__fish_seen_subcommand_from ship' -l full -d 'Run the --full gate before committing'
 complete -c site -n '__fish_seen_subcommand_from ship' -l yes -d 'Skip the file-list confirmation'
-complete -c site -n '__fish_seen_subcommand_from new publish' -l cover -d 'Include a cover image'
-complete -c site -n '__fish_seen_subcommand_from publish finishsource' -l push -d 'Ship immediately after'
+complete -c site -n '__fish_seen_subcommand_from new images' -l cover -d 'Include a cover image'
+complete -c site -n '__fish_seen_subcommand_from publish finish finishsource' -l push -d 'Ship immediately after'
 complete -c site -n '__fish_seen_subcommand_from publish' -l cite -d 'Append a Works Cited section'
-complete -c site -n '__fish_seen_subcommand_from archive' -l dry-run -d 'Report what would change, change nothing'
-complete -c site -n '__fish_seen_subcommand_from archive' -l all -d 'Check every file, not just changed ones'
-complete -c site -n '__fish_seen_subcommand_from security' -l check -d 'Verify only, change nothing'
-complete -c site -n '__fish_seen_subcommand_from security' -l days -d 'Fail if expiry is closer than N days' -x

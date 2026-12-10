@@ -35,13 +35,10 @@ function __site_registry --description 'Command table for `site` — one source 
         "<article|review|quote> [--cover] [title]" "Start a draft (created outside the repo)" - \
         \
         publish write scripts/publish-draft.sh \
-        "[--cover] [--cite] [--push] <draft>" "Move a finished draft into content/" paths \
+        "[--cite] [--push] [draft]" "Move a finished draft into content/ (no draft: pick from a list)" paths \
         \
         images write scripts/add-images.sh \
-        "<post-dir> [--cover] <img...>" "Convert and attach images to a post" paths \
-        \
-        to-avif write scripts/to-avif.sh \
-        "[flags] <img...>" "Convert images to AVIF (+ JPEG companion)" paths \
+        "<post-dir> [--cover] <img...>" "Strip metadata, convert to AVIF, add to a post" paths \
         \
         cite-refs write scripts/cite-refs.sh \
         "--keys|--bibliography <file>" "Pull citation keys or render a Works Cited list" paths \
@@ -49,24 +46,18 @@ function __site_registry --description 'Command table for `site` — one source 
         newsource reading scripts/newsource.sh \
         "[book|article|zotero] [title|citekey]" "Add a work to the bibliography" - \
         \
-        finishsource reading scripts/finishsource.sh \
-        "[--push] <slug>" "Mark a source read, then ship it" - \
+        "finish|finishsource" reading "scripts/newsource.sh finish" \
+        "[--push] [slug]" "Mark a source read (--push ships it)" - \
         \
         "check|preflight" check scripts/preflight.sh \
-        "[--strict] [--full]" "Pre-push gate; --full runs exactly what CI runs" - \
+        "" "Pre-push gate (CI runs the same checks)" - \
         \
         serve check "hugo server -D --navigateToChanged" \
         "[hugo flags]" "Preview at localhost:1313, drafts included" - \
         \
         ship publish scripts/ship.sh \
-        "[--full] [--yes] [message]" "Check, commit everything, push" - \
+        "[--yes] [message]" "Check, commit everything, push" - \
         \
         logwriting publish scripts/log-writing.sh \
-        "" "End of session: count the vault, publish the writing log" - \
-        \
-        archive maintain scripts/archive-links.sh \
-        "[--dry-run] [--all|files...]" "Repoint dead links at Wayback snapshots" paths \
-        \
-        security maintain scripts/sign-security-txt.sh \
-        "[--check [--days N]]" "Re-sign security.txt, or check its expiry" -
+        "" "End of session: count the vault, publish the writing log" -
 end

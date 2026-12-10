@@ -39,7 +39,7 @@ brew "gitleaks" # secret scanner (global git pre-commit hook; see git/hooks/pre-
 brew "gitup" # update multiple repos at once
 brew "gnupg" # GPG encryption / key management
 brew "hugo" # static site generator
-brew "imagemagick" # image conversion (website to-avif.sh)
+brew "imagemagick" # image conversion (website add-images.sh, metadata check)
 brew "isync" # IMAP sync to local Maildir (mbsync; config in writing/neomutt/mbsyncrc)
 brew "lazygit" # terminal git UI (aliased to lg)
 brew "lychee" # fast link checker (markdown/prose)
