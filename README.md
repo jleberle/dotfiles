@@ -100,7 +100,7 @@ general shell ones in [docs/shell.md](docs/shell.md#functions-shellfishfunctions
 | [docs/git.md](docs/git.md)               | Git config, signing, hooks, remotes/CI, Dependabot workflow        |
 | [docs/mail.md](docs/mail.md)             | NeoMutt + Proton Bridge setup, keybindings, background sync        |
 | [docs/automation.md](docs/automation.md) | `bin/` scripts, launchd agents, macOS Services                     |
-| [docs/security.md](docs/security.md)     | SSH, GPG, Firefox/Betterfox, Secretive, system hardening           |
+| [docs/security.md](docs/security.md)     | SSH, [GPG renewal](docs/gpg.md), Firefox/Betterfox, Secretive, system hardening           |
 | [docs/maintenance.md](docs/maintenance.md) | The health checks, the repo layout, where values live, dated checkpoints |
 
 [CHANGELOG.md](CHANGELOG.md) has what changed and when.

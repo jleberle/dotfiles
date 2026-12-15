@@ -33,7 +33,7 @@ symlink that leads nowhere and used to pass this check — plus: SSH keys exist
 (`secretive_github.pub`, `secretive_codeberg.pub` — ssh-config points at the
 Secretive/Secure Enclave keys, not `id_*`), `~/.ssh`/`~/.gnupg` and the private keys are
 owner-only (no group/other access), fish is set as the login shell, the
-vale styles directory is populated, a GPG secret key is present, and any
+vale styles directory is populated, GPG public expiry and secret-key listing are checked, and any
 installed launchd agents (mailsync, brewupdate, resticcheck,
 decksync) are actually loaded — not just that their plist files exist.
 
@@ -100,9 +100,8 @@ so changing them means editing more than one file. The map:
 |---|---|
 | **Repo location** | `Makefile` (`DOTFILES`) and `paths.env` (`DOTFILES_DIR`) — plus one that can't use the var: `git/gitconfig` `hooksPath` |
 | **Workflow paths** (Zotero library, notes, archives, website) | `paths.env` only |
-| **GPG key** (fingerprint / key id) | `git/gitconfig` (`signingkey`), `security/gpg.conf` (`default-key`), `writing/neomutt/gpg.rc` (`pgp_default_key`), `shell/fish/functions/gpg-master-done.fish` (`fingerprint` + subkey ids) |
+| **GPG key** (fingerprint / key id) | `git/gitconfig` (`signingkey`), `security/gpg.conf` (`default-key`), `writing/neomutt/gpg.rc` (`pgp_default_key`), `bin/gpgrenew.py`, `Makefile` (doctor), [renewal guide](gpg.md) |
 | **Name / email / GitHub user** | `git/gitconfig` |
-| **A new machine** (beyond Leia/Ahsoka) | `gpg-master-done.fish` (`switch $machine`) |
 | **Homebrew prefix** | hardcoded `/opt/homebrew` (Apple Silicon) in `Makefile`, `conf.d/env.fish`, `config.fish`, `bin/homebrewupdate.sh`, `bin/mailsync.sh` |
 
 The Nord palette is likewise repeated across `fish_prompt`, the FZF options,
@@ -113,10 +112,8 @@ The Nord palette is likewise repeated across `fish_prompt`, the FZF options,
 Most maintenance here is triggered by a change — a new machine, a rotated key, a
 drifted package. This one is triggered by a date, so it needs writing down.
 
-**2028-05-20 — the GPG subkeys expire.** Signing, encryption, and authentication
-all expire together (the primary has no expiry). Renewing them needs the offline
-master mounted, which makes it the natural moment to also reassess post-quantum
-subkeys.
+**April 2028** — [renew the three YubiKey subkeys](gpg.md) before they
+expire on May 20. Run `gpg-renew status` or `make doctor` for a 60-day warning.
 
 ### Post-quantum subkeys are deferred on purpose
 
@@ -129,10 +126,7 @@ Proposed Standard, June 2026. It is deliberately not added here:
   harvest-now-decrypt-later against encrypted mail. No PGP mail is sent or
   received on this setup, so there is no traffic to harvest and nothing the
   subkey would protect retroactively.
-- **It costs a master-key window.** Adding any subkey means `gpg-master-import`,
-  the only routine operation that puts the primary key on a networked machine.
-  That exposure is precisely what the offline-master design exists to avoid, and
-  spending one of those windows on a subkey that encrypts nothing is a net loss.
+- Adding a subkey requires a separate offline session and two tested backups.
 - **It can break the one case that matters.** A stranger sending an unsolicited
   encrypted message is the realistic scenario here, and their client may not
   parse an ML-KEM subkey. The cv25519 subkey is what keeps that case working.
@@ -142,12 +136,8 @@ Proposed Standard, June 2026. It is deliberately not added here:
   `gpg --version` lists Kyber under `Pubkey:` and no post-quantum signature
   algorithm.
 
-Revisit at the 2028 expiry, when the master is mounted anyway and client support
-has had longer to land. Move earlier only if someone actually starts sending
-encrypted mail. Whenever it does happen, the new subkey's fingerprint has to go
-into `gpg-master-done.fish`, and `$usb/key.asc` has to be re-exported *before*
-`gpg-master-done` runs — the wipe-and-reimport discards anything the USB copy
-does not carry.
+Revisit during offline renewal in 2028 or sooner if encrypted mail becomes routine.
+Any change to the subkey inventory also requires updating the renewal checks.
 
 ### Signing is the exposed half now, and a fix means a new primary
 

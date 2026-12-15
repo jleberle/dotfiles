@@ -6,8 +6,8 @@ secrets before it lands, and a set of quality-of-life defaults smooths the
 rough edges of day-to-day git.
 
 **Signing:** GPG commit/tag signing is enabled (`gpg.format = openpgp`; the
-signing key is the GPG primary key fingerprint). The same key is registered on
-GitHub, so commits show as verified there.
+signing key is the GPG primary key fingerprint). GnuPG signs with the [YubiKey signing subkey](gpg.md).
+The public key is registered on GitHub, so commits show as verified there.
 
 GitHub *enforces* this: `main` has branch protection with "require signed
 commits" and "do not allow bypassing" (`enforce_admins`) both on, so an unsigned

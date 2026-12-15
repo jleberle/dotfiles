@@ -746,8 +746,9 @@ doctor : ## check | Symlinks, keys, permissions, shell, agents
 	@dscl . -read /Users/$(USER) UserShell 2>/dev/null | grep -qF "$(HOMEBREW_PREFIX)/bin/fish" || \
 	    echo "WARNING: fish is not the login shell (run: make chsh)"
 	@echo "Checking GPG..."
-	@gpg --list-secret-keys 2>/dev/null | grep -q "sec" || \
-	    echo "WARNING: no GPG secret key found — import your key"
+	@python3 "$(DOTFILES)/bin/gpgrenew.py" status || echo "WARNING: check GPG expiry and public key (docs/gpg.md)"
+	@gpg --with-colons --list-secret-keys 17904CDD2FA1441662D0CCD1E0646B558C79DB58 2>/dev/null | grep -q '^sec:' || \
+	    echo "WARNING: check public key and YubiKey with gpg --card-status (docs/gpg.md)"
 	@echo "Checking background agents..."
 	@# Driven by the AGENT_PLISTS table so this list and agent-drift's cannot
 	@# disagree. This asks only whether the label is LOADED; whether what is

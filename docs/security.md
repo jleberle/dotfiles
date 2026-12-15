@@ -2,7 +2,7 @@
 
 The security posture in one paragraph: SSH and GPG only accept modern
 cryptography, SSH keys live in the Mac's Secure Enclave behind Touch ID, the
-GPG master key stays offline on a USB drive, every commit is scanned for
+GPG master key stays offline on two encrypted backups, every commit is scanned for
 secrets before it lands, and Firefox runs a hardened profile. Most of it is
 set up once by `make security` and verified afterward by `make doctor`.
 
@@ -40,11 +40,9 @@ Configs symlinked by `make security`:
   `security/gpg-agent.conf.tmpl` every time, substituting the Homebrew prefix.
   Edits made to the file in `~/.gnupg` are discarded on the next run — change
   the template instead. The generated file says so in its own header.
-- **GPG master key management**: `gpg-master-import` / `gpg-master-done` fish
-  functions handle the import-edit-cleanup cycle for the offline master key.
-  `gpg-master-done` detects the machine (Leia/Ahsoka), reimports only the correct
-  machine-specific subkeys, and stages the export inside `~/.gnupg` under
-  `umask 077` (never a predictable `/tmp` path).
+- **[YubiKey and offline renewal](gpg.md)**. Ahsoka and Leia use the same
+  signing, encryption and authentication subkeys on the card. Only public
+  updates go into the everyday keyrings. Keep the primary offline.
 - **Secret scanning + git integrity** (`git/hooks/pre-commit`, `gitconfig`):
   a global `core.hooksPath` runs `gitleaks` on staged changes before every
   commit, and `*.fsckObjects` reject malformed objects on fetch/clone. See
@@ -64,7 +62,7 @@ Configs symlinked by `make security`:
   secret-bearing command lines out of shell history.
 
   The umask earns its keep on material that leaves the machine with its modes
-  attached — the GPG master key staged for USB, restic snapshots (which preserve
+  attached — restic snapshots (which preserve
   and restore modes), the Keynote decks synced to Drive. It is *not* the main
   defense against other local accounts; `make harden` setting `~` to `0700` is,
   because that holds for files this shell never touched (what an app creates,

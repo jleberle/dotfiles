@@ -157,3 +157,11 @@ green. Both it and `doctor`'s loaded-agent loop read the `AGENT_PLISTS` table,
 so a fifth agent is one row, not two lists. It compares normalized JSON rather
 than bytes, because two of the four plists differ from their installed copies in
 comments alone.
+
+## GPG renewal
+
+See docs/gpg.md. Keep normal-keyring checks public-only in bin/gpgrenew.py.
+Run `python3 -B tests/gpgrenew.py` on macOS with GnuPG 2.5 to exercise an
+export and fresh restore with disposable keys. The test substitutes temporary
+homes after testing path rejection and simulates both drives and resume.
+It cannot verify real mounts, protected-key pinentry or card deployment.
