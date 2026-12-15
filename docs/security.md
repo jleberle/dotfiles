@@ -29,7 +29,7 @@ Configs symlinked by `make security`:
   machine. Fingerprints are documented in-file; re-verify against the providers'
   docs and update when they rotate.
 - **GPG** (`security/gpg.conf`, `gpg-agent.conf.tmpl`, `dirmngr.conf`, `common.conf`):
-  hardened algorithm preferences (AES-256 / SHA-512), strong S2K, `pinentry-mac`,
+  hardened algorithm preferences (AES-256 / SHA-512), strong S2K, `pinentry-tty` (terminal-based PIN and passphrase prompts),
   `import-minimal`/`export-minimal`, `no-allow-loopback-pinentry`, `use-keyboxd`
   (`common.conf`), privacy-conscious keyserver/dirmngr defaults (LDAP disabled).
   `auto-key-locate local,wkd` omits keyservers so key lookups don't leak the
