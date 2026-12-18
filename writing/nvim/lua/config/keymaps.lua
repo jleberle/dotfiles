@@ -262,19 +262,30 @@ map("n", "<leader>pa", function()
 	run_notify(fish_cmd({ "mdarchive", file }), "mdarchive", vim.log.levels.WARN)
 end, { desc = "Archive cited URLs to the Wayback Machine" })
 
--- Publish the current buffer as a finished draft (site publish --cite),
--- moving it out of the Obsidian vault and into content/. Confirms first: this
--- deletes the draft from the vault, and there's no undo once the file's gone.
-map("n", "<leader>bp", function()
+local function website_draft()
 	vim.cmd.update()
-
 	local path = vim.fn.expand("%:p")
 	local drafts_root = paths.website_drafts_dir()
-	if vim.fn.stridx(path, drafts_root) ~= 0 then
+	if not vim.startswith(path, drafts_root .. "/") then
 		vim.notify("Not a website draft (expected under " .. drafts_root .. ")", vim.log.levels.WARN)
 		return
 	end
+	return path
+end
 
+map("n", "<leader>bv", function()
+	local path = website_draft()
+	if path then
+		vim.cmd("botright new")
+		vim.fn.jobstart(fish_cmd({ "site", "preview", "--cite", path }), { term = true })
+	end
+end, { desc = "Preview website draft in browser" })
+
+map("n", "<leader>bp", function()
+	local path = website_draft()
+	if not path then
+		return
+	end
 	if vim.fn.confirm("Publish " .. vim.fn.fnamemodify(path, ":t") .. " into content/?", "&Yes\n&No", 2) ~= 1 then
 		return
 	end
@@ -292,12 +303,13 @@ map("n", "<leader>bp", function()
 
 			vim.notify(strip_ansi(combined))
 
-			-- publish-draft.sh prints "  -> content/…/index.md" (repo-relative)
-			-- on success; open that in place of the now-deleted draft buffer.
-			local target = (result.stdout or ""):match("%-> (.-)\n")
-			if target then
-				vim.cmd.edit(paths.website_repo() .. "/" .. vim.trim(target))
-				vim.api.nvim_buf_delete(old_buf, { force = true })
+			-- Keep edits made while the asynchronous build was running.
+			local target = (result.stdout or ""):match("\n  %-> (content/[^\n]+)\n")
+			if target and vim.api.nvim_get_current_buf() == old_buf and not vim.bo[old_buf].modified then
+				vim.cmd.edit(vim.fn.fnameescape(paths.website_repo() .. "/" .. target))
+				if vim.api.nvim_buf_is_valid(old_buf) then
+					vim.api.nvim_buf_delete(old_buf, {})
+				end
 			end
 		end)
 	end)

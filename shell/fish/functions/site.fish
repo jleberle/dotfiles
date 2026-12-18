@@ -64,7 +64,7 @@ function site --description 'Run website (jaredeberle.org) tasks from anywhere'
     # stale table produces "No such file or directory", which reads as the
     # user's mistake; this names the table instead.
     for part in $parts
-        if string match -qr '\.(sh|py)$' -- $part
+        if string match -q 'scripts/*' -- $part
             if not test -f "$repo/$part"
                 echo "site: '$cmd' runs $part, which is not in the repo." >&2
                 echo "        The table in __site_registry.fish is out of date — fix it there." >&2

@@ -13,7 +13,7 @@ function __site_registry --description 'Command table for `site` — one source 
     # rather than the stale list that suggested it.
     #
     # `runner` is a command line relative to the repo root. site.fish checks
-    # that any .sh/.py in it actually exists before running, so if this table
+    # that any scripts/ path in it actually exists before running, so if this table
     # goes stale again the error names the table instead of blaming the user.
     #
     # `takes-paths` is `paths` for commands whose arguments are files or
@@ -28,32 +28,47 @@ function __site_registry --description 'Command table for `site` — one source 
     # list, so each group of six below is one row. Escapes are NOT processed
     # inside %s arguments, which is why the separators can't live in the rows.
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-        doctor setup scripts/doctor.sh \
-        "[--quiet]" "Check this checkout is configured correctly (not tool installation — dots brew-check)" - \
+        setup setup "scripts/blog setup" \
+        "" "Install pinned Hugo and missing Python requirements locally" - \
         \
-        new write scripts/newpost.sh \
-        "<article|review|quote> [--cover] [title]" "Start a draft (created outside the repo)" - \
+        doctor setup "scripts/blog doctor" \
+        "[--quiet]" "Check website configuration (dots brew-check for tools)" - \
         \
-        publish write scripts/publish-draft.sh \
-        "[--cite] [--push] [draft]" "Move a finished draft into content/ (no draft: pick from a list)" paths \
+        new write "scripts/blog new" \
+        "<article|review|quote> [--cover-image file] [title]" "Start a draft in Obsidian" - \
         \
-        images write scripts/add-images.sh \
-        "<post-dir> [--cover] <img...>" "Strip metadata, convert to AVIF, add to a post" paths \
+        preview write "scripts/blog preview" \
+        "[--cite] [draft]" "Live preview of a vault draft on localhost:1313" paths \
+        \
+        publish write "scripts/blog publish" \
+        "[--cite] [--push] [draft]" "Prepare locally and archive the note. Add --push to ship" paths \
+        \
+        edit write "scripts/blog edit" \
+        "[post]" "Copy a published post into Drafts for editing" paths \
+        \
+        images write "scripts/blog images" \
+        "<post-dir> [--cover|--replace-cover] <img...>" "Convert and attach images to a post" paths \
         \
         cite-refs write scripts/cite-refs.sh \
         "--keys|--bibliography <file>" "Pull citation keys or render a Works Cited list" paths \
         \
-        newsource reading scripts/newsource.sh \
+        "newsource|source" reading "scripts/blog source" \
         "[book|article|zotero] [title|citekey]" "Add a work to the bibliography" - \
         \
         "finish|finishsource" reading "scripts/newsource.sh finish" \
         "[--push] [slug]" "Mark a source read (--push ships it)" - \
         \
-        "check|preflight" check scripts/preflight.sh \
-        "" "Pre-push gate (CI runs the same checks)" - \
+        "check|preflight" check "scripts/blog check" \
+        "[--strict]" "Run the pre-push checks" - \
         \
-        serve check "hugo server -D --navigateToChanged" \
-        "[hugo flags]" "Preview at localhost:1313, drafts included" - \
+        test check "scripts/blog test" \
+        "" "Test the publishing workflow with temporary drafts" - \
+        \
+        serve check "scripts/blog serve" \
+        "[hugo flags]" "Serve repository content with the configured Hugo" - \
+        \
+        maintenance maintain "scripts/blog maintenance" \
+        "[--strict]" "Run the publishing tests and preflight" - \
         \
         ship publish scripts/ship.sh \
         "[--yes] [message]" "Check, commit everything, push" - \

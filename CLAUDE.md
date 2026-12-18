@@ -165,3 +165,11 @@ Run `python3 -B tests/gpgrenew.py` on macOS with GnuPG 2.5 to exercise an
 export and fresh restore with disposable keys. The test substitutes temporary
 homes after testing path rejection and simulates both drives and resume.
 It cannot verify real mounts, protected-key pinentry or card deployment.
+
+## Website integration
+
+Keep the Fish registry pointed at the website checkout's scripts/blog.
+The Neovim publish mapping reads the "  -> content/..." line on success.
+Preview takes a vault note, while serve uses the repository content tree.
+The website owns its pinned Hugo and Python environment. Brew provides
+the host tools and the existing pre-push hook still calls preflight.sh.

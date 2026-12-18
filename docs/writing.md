@@ -192,16 +192,20 @@ confirms first: archiving is slow (~30s+ per URL on a link-heavy piece).
 
 | Keys          | Mode   | Action                                              |
 |---------------|--------|-----------------------------------------------------|
-| `<leader>bp`  | Normal | **P**ublish the current draft (`site publish --cite`) |
+| `<leader>bv`  | Normal | Live preview of the saved draft (`site preview --cite`). Stop with Ctrl-C in the terminal split. |
+| `<leader>bp`  | Normal | Prepare locally and open the post (`site publish --cite`) |
 | `<leader>bc`  | Normal | Run the website pre**c**heck (`site check`)         |
 | `<leader>bs`  | Normal | **S**hip the website repo — commit + push (`site ship`) |
 
-These route to the `site` fish function (`~/git/website/scripts/`) rather
-than calling those scripts directly, so behavior matches the shell workflow
-exactly. Since `site` is a fish *function*, not something on `$PATH`, all
-three shell out through `fish -c` instead of `vim.system` exec-ing it
-directly. `<leader>bp` and `<leader>bs` confirm before running: publishing
-deletes the draft from the vault, and shipping reaches the remote.
+The mappings use the same Fish commands as the shell. Run `site setup`
+once per checkout, then `site doctor`. Start with `site new article "Title"`
+or `site edit`. Use `site preview` for a vault draft and `site serve` for
+the repository. Save the draft to refresh its preview. Publishing archives
+the note under `07 Blog/Published/` and leaves attachments in place.
+Only `site publish --push` or a separate `site ship` pushes changes.
+Use `site test` for isolated publishing tests and `site maintenance --strict`
+for the full website preflight.
+
 `<leader>bs` prompts for the commit message and passes `--yes`, since
 `ship.sh`'s own interactive prompts would read from a closed stdin under
 `vim.system` and abort as "Aborted".

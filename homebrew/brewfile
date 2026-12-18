@@ -38,7 +38,8 @@ brew "git-delta" # diff pager (used by git and lazygit)
 brew "gitleaks" # secret scanner (global git pre-commit hook; see git/hooks/pre-commit)
 brew "gitup" # update multiple repos at once
 brew "gnupg" # GPG encryption / key management
-brew "hugo" # static site generator
+brew "python" # Website authoring and virtual environments
+brew "hugo" # site setup installs the deploy pin locally
 brew "imagemagick" # image conversion (website add-images.sh, metadata check)
 brew "isync" # IMAP sync to local Maildir (mbsync; config in writing/neomutt/mbsyncrc)
 brew "lazygit" # terminal git UI (aliased to lg)
