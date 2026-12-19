@@ -40,6 +40,11 @@ Configs symlinked by `make security`:
   `security/gpg-agent.conf.tmpl` every time, substituting the Homebrew prefix.
   Edits made to the file in `~/.gnupg` are discarded on the next run — change
   the template instead. The generated file says so in its own header.
+  The terminal prompt needs an interactive TTY. For a Mac used for GUI signing,
+  `pinentry-mac` is an optional Homebrew alternative. Test it in a disposable
+  GPG home before switching. Keep the existing cache and loopback restrictions.
+  A graphical prompt requires access to a logged-in desktop. Retain
+  `pinentry-tty` for offline renewal and terminal-only sessions.
 - **[YubiKey and offline renewal](gpg.md)**. Ahsoka and Leia use the same
   signing, encryption and authentication subkeys on the card. Only public
   updates go into the everyday keyrings. Keep the primary offline.

@@ -132,8 +132,11 @@ The staleness probes compare **content**, and both cheaper checks are wrong —
 `.PHONY` target as permanently stale, while comparing commit times fails on cv
 because `make publish` pushes the website repo first and the source repo last,
 so the source commit is always newer even right after a clean publish. The
-reasoning is recorded at `PIPELINES` in the script; read it before swapping in
+reasoning is recorded in `bin/projectstatus.py`; read it before swapping in
 something faster.
+
+`dots status` uses `WEBSITE_REPO` by default. An explicit `--root` keeps both
+probes inside that tree. A failed probe is distinct from stale content.
 
 ## Lint checks the repo, `make check` checks the machine
 

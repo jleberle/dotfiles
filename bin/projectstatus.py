@@ -15,7 +15,7 @@ adds the two things it cannot know, both of which need more than `git status`:
   academic year behind their syllabi without anything reporting it.
 
 Staleness is answered by ASKING EACH GENERATOR, not by comparing timestamps:
-`make -q` and `publish-web.py --dry-run` already encode what is derived from
+`make web` and `publish-web.py --dry-run` already encode what is derived from
 what, and a second guess at that would be one more thing to keep in sync.
 
 Usage
@@ -33,34 +33,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
-
-# repo -> (probe, what it owns). Exit 0 = in sync, non-zero = stale. Every
-# probe must be side-effect free outside a temp directory.
-#
-# Both probes compare CONTENT, and the two obvious cheaper checks are both
-# wrong here:
-#
-#   * `make -q` compares mtimes, and git does not preserve mtimes -- a fresh
-#     clone or checkout reorders them arbitrarily. It also reports every .PHONY
-#     target as out of date forever, so `make -q build` is always "stale".
-#   * Comparing last-commit times fails on cv specifically, because
-#     `make publish` pushes the website repo FIRST and the source repo LAST
-#     (see cv/CLAUDE.md) -- so the source commit is always the newer one, even
-#     immediately after a successful publish.
-#
-# Known gap: the cv probe renders only index.md, because the PDF leg needs
-# tectonic and takes orders of magnitude longer. A change that affects only PDF
-# layout (template.tex, meta.yaml) will not show up here.
-PIPELINES = {
-    "cv": (
-        'T=$(mktemp -d); make web BUNDLE="$T" >/dev/null 2>&1 '
-        '&& cmp -s "$T/index.md" "$WEBSITE_CV/index.md"; rc=$?; rm -rf "$T"; exit $rc',
-        "generates website/content/cv",
-    ),
-    "syllabi": ("./publish-web.py --dry-run --quiet",
-                "generates website/content/courses"),
-}
 
 C = {
     "reset": "\033[0m", "dim": "\033[2m", "bold": "\033[1m",
@@ -70,9 +44,9 @@ if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
     C = {k: "" for k in C}
 
 
-def run(cmd: list[str] | str, cwd: Path, timeout: int = 20) -> tuple[int, str]:
+def run(cmd: list[str], cwd: Path, timeout: int = 20, *, env=None) -> tuple[int, str]:
     try:
-        p = subprocess.run(cmd, cwd=cwd, shell=isinstance(cmd, str), timeout=timeout,
+        p = subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout,
                            capture_output=True, text=True)
         return p.returncode, (p.stdout + p.stderr).strip()
     except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
@@ -109,9 +83,8 @@ def slug(repo: Path) -> str | None:
 
 def ci_state(repo: Path) -> str:
     if not (repo / ".github" / "workflows").is_dir():
-        # Woodpecker repos have no gh-visible runs; say so rather than "none".
-        return f"{C['dim']}woodpecker{C['reset']}" if list(repo.glob(".woodpecker*")) \
-            else f"{C['dim']}—{C['reset']}"
+        # A config file alone cannot tell us whether external CI is active.
+        return f"{C['dim']}—{C['reset']}"
     s = slug(repo)
     if not s:
         return f"{C['dim']}—{C['reset']}"
@@ -133,28 +106,57 @@ def ci_state(repo: Path) -> str:
     return f"{colour}{concl}{C['reset']}"
 
 
-def pipeline_state(repo: Path) -> str:
-    entry = PIPELINES.get(repo.name)
-    if not entry:
+# Both probes compare CONTENT, and the two obvious cheaper checks are both
+# wrong here:
+#
+#   * `make -q` compares mtimes, and git does not preserve mtimes -- a fresh
+#     clone or checkout reorders them arbitrarily. It also reports every .PHONY
+#     target as out of date forever, so `make -q build` is always "stale".
+#   * Comparing last-commit times fails on cv specifically, because
+#     `make publish` pushes the website repo FIRST and the source repo LAST
+#     (see cv/CLAUDE.md) -- so the source commit is always the newer one, even
+#     immediately after a successful publish.
+#
+# Known gap: the cv probe renders only index.md, because the PDF leg needs
+# tectonic and takes orders of magnitude longer. A change that affects only PDF
+# layout (template.tex, meta.yaml) will not show up here.
+def pipeline_state(repo: Path, website: Path) -> str:
+    failed = f"{C['yellow']}probe failed{C['reset']}"
+    if repo.name == "cv":
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                rc, _ = run(["make", "web", f"BUNDLE={tmp}"], repo, timeout=120)
+                if rc:
+                    return failed
+                generated = (Path(tmp) / "index.md").read_bytes()
+                stale = generated != (website / "content/cv/index.md").read_bytes()
+        except OSError:
+            return failed
+    elif repo.name == "syllabi":
+        rc, output = run(["./publish-web.py", "--dry-run", "--quiet"], repo,
+                         timeout=120, env=dict(os.environ, WEBSITE=str(website)))
+        # A successful quiet comparison prints nothing. Errors can also exit 1.
+        if output or rc not in (0, 1):
+            return failed
+        stale = rc == 1
+    else:
         return ""
-    cmd, _ = entry
-    env_hint = repo.parent / "website" / "content" / "cv"
-    rc, _ = run(f'WEBSITE_CV="{env_hint}" {cmd}', repo, timeout=120)
-    if rc == 0:
-        return f"{C['green']}in sync{C['reset']}"
-    if rc == 124:
-        return f"{C['dim']}probe failed{C['reset']}"
-    return f"{C['red']}STALE — regenerate{C['reset']}"
+    if stale:
+        return f"{C['red']}STALE — regenerate{C['reset']}"
+    return f"{C['green']}in sync{C['reset']}"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default=str(Path.home() / "git"))
+    ap.add_argument("--root", type=Path)
     ap.add_argument("--no-ci", action="store_true", help="skip the gh network calls")
     args = ap.parse_args()
 
-    root = Path(args.root).expanduser()
+    root = (args.root or Path.home() / "git").expanduser().resolve()
+    website = root / "website"
+    if args.root is None and os.getenv("WEBSITE_REPO"):
+        website = Path(os.environ["WEBSITE_REPO"]).expanduser().resolve()
     repos = sorted(p for p in root.iterdir() if (p / ".git").exists())
     if not repos:
         sys.exit(f"no git repos under {root}")
@@ -162,7 +164,7 @@ def main() -> int:
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
         git = {r: ex.submit(git_state, r) for r in repos}
         ci = {r: ex.submit(ci_state, r) for r in repos} if not args.no_ci else {}
-        pipe = {r: ex.submit(pipeline_state, r) for r in repos}
+        pipe = {r: ex.submit(pipeline_state, r, website) for r in repos}
         rows = [(r.name, git[r].result(),
                  ci[r].result() if ci else f"{C['dim']}skipped{C['reset']}",
                  pipe[r].result()) for r in repos]

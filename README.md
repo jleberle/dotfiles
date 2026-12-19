@@ -59,6 +59,15 @@ Then finish the per-app setup:
 | NeoMutt   | Follow [docs/mail.md](docs/mail.md) (Bridge password, `~/.mbsyncrc`, Keychain, `make mailsync`) |
 | macOS     | Log out and back in for keyboard repeat changes to take full effect                         |
 
+For the publishing and research tools, open a new Fish shell and check
+`paths.env` against the local website checkout and Zotero exports. Use
+`set -Ux WRITING_LOG_MACHINE <short-name>` once per Mac, replacing the
+placeholder with its existing observation filename without `.json`.
+Run `scripts/blog setup` in the website checkout, then `site doctor`.
+`dots brew-check` verifies the installed tools. For missing items, run
+`brew bundle check --file="$HOME/git/dotfiles/homebrew/brewfile" --no-upgrade --verbose`.
+`dots status ARGS=--no-ci` checks local Git and generated content offline.
+
 Optional, deliberately not part of `make install` because they need `sudo` and
 change system state: **`make harden`** (home directory to `0700`, firewall,
 automatic security updates) and **`make touchid`** (Touch ID for `sudo`).
@@ -72,18 +81,21 @@ automatic security updates) and **`make touchid`** (Touch ID for `sudo`).
 
 ## Day one
 
-Everything below works from any directory. Nothing is listed twice: each of
-these prints the current list itself.
+These commands work from any directory in Fish.
 
 | Command          | Shows                                                                          |
 |------------------|--------------------------------------------------------------------------------|
-| `make help`      | Every `make` target, grouped (`dots <target>` runs one from anywhere)          |
-| `make check`     | Every read-only health check; each problem line ends with the command that fixes it |
-| `make lint`      | Repo static checks — run after editing anything here                           |
+| `dots help`      | Every `make` target, grouped (`dots <target>` runs one from anywhere)          |
+| `dots check`     | Every read-only health check; each problem line ends with the command that fixes it |
+| `dots lint`      | Repo static checks — run after editing anything here                           |
 | `site`           | Every website command                                                          |
 | `<command> --help` | Usage for any fish function (`citecheck`, `readnote`, `mdexport`, …)         |
 | `,` in Neovim    | Leader-key menu; `,?` lists every mapping                                       |
 | `<Tab>`          | Completions for `dots`, `site`, `arch`, `docx2md`, `mdexport`, `mdlinks`       |
+
+To review generated content without publishing, use `make -C ~/git/cv preview`
+and `~/git/syllabi/publish-web.py --dry-run`. The macOS `cv` alias pastes from
+the clipboard.
 
 The writing and research functions are catalogued in
 [docs/writing.md](docs/writing.md#writing-functions-and-aliases-fish), the
