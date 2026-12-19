@@ -114,7 +114,7 @@ jobs:
 
       # writing-check is not repeated here: the Linux job runs it on every push,
       # and it has no macOS-specific path. cask-check stays on both platforms
-      # deliberately (see CLAUDE.md).
+      # deliberately (see MAINTENANCE.md).
       - name: Cask classifier test
         run: make cask-check
 

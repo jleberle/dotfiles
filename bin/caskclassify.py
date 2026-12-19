@@ -3,7 +3,7 @@
 
 Called by bin/homebrewupdate.sh, the weekly launchd job. That job cannot upgrade
 a cask that installs an app, for two independent reasons (both hit on
-2026-09-21, see CLAUDE.md): a cask install ends in `sudo -E -- chgrp -hR admin
+2026-09-21, see MAINTENANCE.md): a cask install ends in `sudo -E -- chgrp -hR admin
 <app>` and launchd has no terminal to authenticate at, and modifying another
 app's bundle needs the macOS App Management grant, which Homebrew's vendored
 ruby does not have. The failure is not clean — that run left Bitwarden.app

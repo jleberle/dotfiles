@@ -64,7 +64,7 @@ step() {
         # --formula, NOT a bare `brew upgrade`: casks that install apps need sudo
         # and macOS App Management, neither available to a launchd agent, and a
         # failed one leaves a half-applied upgrade (Bitwarden, 2026-09-21).
-        # Full reasoning: CLAUDE.md, "The weekly brew job upgrades formulae only".
+        # Full reasoning: MAINTENANCE.md, "The weekly brew job upgrades formulae only".
         step "Upgrading outdated packages..."  "$BREW" upgrade --formula
 
         # Notify if Hugo was upgraded: local Hugo now differs from the version

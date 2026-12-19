@@ -114,7 +114,7 @@ def ci_state(repo: Path) -> str:
 #     target as out of date forever, so `make -q build` is always "stale".
 #   * Comparing last-commit times fails on cv specifically, because
 #     `make publish` pushes the website repo FIRST and the source repo LAST
-#     (see cv/CLAUDE.md) -- so the source commit is always the newer one, even
+#     (see cv/MAINTENANCE.md) -- so the source commit is always the newer one, even
 #     immediately after a successful publish.
 #
 # Known gap: the cv probe renders only index.md, because the PDF leg needs

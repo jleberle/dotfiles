@@ -1,8 +1,4 @@
-# dotfiles — session notes
-
-Operational knowledge for working on this repo. README.md is the setup guide
-and `docs/` covers each subsystem (`automation`, `git`, `mail`, `maintenance`,
-`security`, `shell`, `writing`) — this file is only what those don't say.
+# Maintenance
 
 ## The path is hard-coded and that is deliberate
 

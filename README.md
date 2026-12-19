@@ -13,11 +13,6 @@ old one. The editor (Neovim), terminal (Ghostty), multiplexer (tmux), shell
 > `pbcopy`/`pbpaste`, `launchd`, `osascript`, Automator services, and symlinks
 > Ghostty into `~/Library/Application Support`.
 
-**Note**: I had Claude write this up largely so I know where to look when
-something breaks or I forget a command. If something doesn't make sense, it's
-probably really internal to my system. Feel free to reach out, but all of this
-is beyond my abilities to troubleshoot.
-
 This page is the setup guide and the day-one commands. Everything deeper is in
 [`docs/`](docs/) — see [the table below](#where-to-go-next).
 
@@ -131,3 +126,5 @@ forgotten — if something here deserves attribution, let me know.
   Tools](https://brettterpstra.com/projects/markdown-service-tools/). It is
   rewritten here as a shell command rather than a macOS Service, but the
   URL-cleaning and short-reference-label scheme are his.
+
+See the [maintenance notes](MAINTENANCE.md) for machine setup, Homebrew updates, and scheduled jobs.

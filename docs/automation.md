@@ -19,7 +19,7 @@ validate args/env and invoke them.
 |-------------------------------------|----------------------------------------------------------------------------------------------------------------------|
 | `ipic -i\|-m\|-a\|-f\|-t\|-b TERM`  | Build an HTML gallery of iTunes/App Store artwork and open it. Flags: `-i` iOS app, `-m` Mac app, `-a` album, `-f` film, `-t` TV, `-b` book. |
 | `waybackup <URL>`                   | Save a URL to the Internet Archive Wayback Machine; prints the snapshot URL.                                         |
-| `homebrewupdate.sh`                 | The weekly brew job: formula upgrades, font/CLI casks, `cleanup`, `brew bundle check`; app casks and outdated `mas` apps are reported in one notification (they need root). See the script header and CLAUDE.md. |
+| `homebrewupdate.sh`                 | The weekly brew job: formula upgrades, font/CLI casks, `cleanup`, `brew bundle check`; app casks and outdated `mas` apps are reported in one notification (they need root). See the script header and MAINTENANCE.md. |
 | `caskclassify.py`                   | Splits outdated casks into "safe to upgrade unattended" and "needs you", by artifact rather than by name. Allowlist, so an unknown artifact kind is `manual`. Tested offline by `make cask-check`. |
 | `mailsync.sh`                       | `mbsync -a` + `notmuch new` for the mailsync agent; notifies when sync starts failing and when it recovers, and logs only runs that did something. |
 | `citecheck.py` / `zotcheck.py` / `readnote.py` | Logic behind the `citecheck` / `zotcheck` / `readnote` fish functions; exercised by `make writing-check`. |

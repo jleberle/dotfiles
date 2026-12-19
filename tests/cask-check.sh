@@ -5,7 +5,7 @@ set -euo pipefail
 # weekly launchd job may upgrade a cask unattended. A bug here is not cosmetic:
 # classifying an app cask as `auto` puts `brew upgrade --cask` back on a path
 # with no terminal for its `sudo chgrp` and no App Management grant, which is
-# exactly what left Bitwarden.app half-upgraded on 2026-09-21 (see CLAUDE.md).
+# exactly what left Bitwarden.app half-upgraded on 2026-09-21 (see MAINTENANCE.md).
 #
 # Runs offline. `--from-json` feeds the classifier a captured `brew info
 # --json=v2` payload instead of shelling out, so CI needs no Homebrew.
